@@ -1,0 +1,65 @@
+{
+  "title": "রক্তের প্রয়োজন",
+  "needed": "প্রয়োজন: {{count}} ব্যাগ রক্ত",
+  "alreadyConfirmed": "ইতিমধ্যে নিশ্চিত: {{count}} ব্যাগ",
+  "pending": "নিশ্চিতকরণের অপেক্ষায়: {{count}} ব্যাগ",
+  "stillNeeded": "আরও প্রয়োজন: {{count}} ব্যাগ",
+  "progress": "{{required}} ব্যাগের মধ্যে {{confirmed}} ব্যাগ নিশ্চিত — আরও {{remaining}} ব্যাগ প্রয়োজন",
+  "progressDone": "{{required}} ব্যাগের সবগুলো নিশ্চিত হয়েছে",
+  "selectContribution": "আপনি কত ব্যাগের ব্যবস্থা করতে পারবেন?",
+  "oneBag": "১ ব্যাগ (আমি নিজে)",
+  "twoBags": "২ ব্যাগ (আমি + আমার সাথে আরেকজন)",
+  "oneBagRule": "একজন মানুষ এক বারে কেবল এক ব্যাগ রক্ত দিতে পারেন। সাথে আরেকজন রক্তদাতা আনলে তবেই ২ বেছে নিন।",
+  "willComplete": "এতে বাকি সব ব্যাগের ব্যবস্থা হয়ে যাবে।",
+  "willLeave": "আপনার পরেও আরও {{count}} ব্যাগ প্রয়োজন থাকবে।",
+  "confirm": "আমার অংশ নিশ্চিত করুন",
+  "adjustPrompt": "মাত্র {{available}} ব্যাগ বাকি আছে। {{available}} ব্যাগ দেবেন?",
+  "adjustYes": "হ্যাঁ, {{available}} ব্যাগ দেব",
+  "fullyCommitted": "সব ব্যাগের প্রতিশ্রুতি পাওয়া গেছে। ধন্যবাদ — কেউ বাতিল করলে আপনাকে জানাব।",
+  "fulfilled": "এই অনুরোধ পূর্ণ হয়েছে। আর রক্তদাতার প্রয়োজন নেই।",
+  "myContributions": "আমার রক্তদান",
+  "status": {
+    "pending": "নিশ্চিতকরণের অপেক্ষায়",
+    "confirmed": "নিশ্চিত",
+    "completed": "রক্ত দেওয়া হয়েছে",
+    "cancelled": "বাতিল",
+    "rejected": "প্রয়োজন নেই",
+    "expired": "মেয়াদ শেষ"
+  },
+  "fulfillment": {
+    "looking_for_donors": "রক্তদাতা খোঁজা হচ্ছে",
+    "partially_fulfilled": "আংশিক পূর্ণ",
+    "almost_fulfilled": "প্রায় পূর্ণ",
+    "fulfilled": "পূর্ণ"
+  },
+  "actions": {
+    "cancel": "আমার প্রতিশ্রুতি বাতিল করুন",
+    "changeUnits": "ব্যাগ সংখ্যা বদলান",
+    "confirm": "রক্তদাতা নিশ্চিত করুন",
+    "reject": "প্রয়োজন নেই",
+    "complete": "রক্ত দেওয়া হয়েছে"
+  },
+  "errors": {
+    "CONTRIB_EXCEEDS_REMAINING": "মাত্র {{available}} ব্যাগ খোলা আছে।",
+    "CONTRIB_REQUEST_FULLY_COMMITTED": "সব ব্যাগের প্রতিশ্রুতি ইতিমধ্যে পাওয়া গেছে।",
+    "CONTRIB_REQUEST_FULFILLED": "এই অনুরোধ ইতিমধ্যে পূর্ণ হয়েছে।",
+    "CONTRIB_DUPLICATE": "আপনি এই অনুরোধে ইতিমধ্যে সাড়া দিয়েছেন। চাইলে ব্যাগ সংখ্যা বদলান।",
+    "CONTRIB_INCOMPATIBLE_GROUP": "এই অনুরোধে আপনার রক্তের গ্রুপ মিলছে না।",
+    "CONTRIB_DONOR_NOT_ELIGIBLE": "আপনি এখনো রক্ত দেওয়ার উপযুক্ত নন।",
+    "CONTRIB_UNITS_ABOVE_DONOR_MAX": "আপনি সর্বোচ্চ {{max}} ব্যাগের ব্যবস্থা করতে পারবেন।",
+    "CONTRIB_UNITS_TOO_LOW": "কমপক্ষে ১ ব্যাগ বেছে নিন।",
+    "CONTRIB_UNITS_NOT_INTEGER": "পূর্ণ সংখ্যায় ব্যাগ বেছে নিন।",
+    "CONTRIB_OWN_REQUEST": "নিজের অনুরোধে এখানে রক্ত দেওয়া যাবে না।",
+    "CONTRIB_FORBIDDEN": "এটি করার অনুমতি আপনার নেই।",
+    "CONTRIB_INVALID_TRANSITION": "এখন এই পরিবর্তন সম্ভব নয়।",
+    "CONTRIB_CONFIRMED_CANNOT_INCREASE": "নিশ্চিত প্রতিশ্রুতি শুধু কমানো যায়।",
+    "CONTRIB_NOT_ACTIVE": "এই প্রতিশ্রুতি আর সক্রিয় নেই।",
+    "REQUEST_CANCELLED": "এই অনুরোধ বাতিল করা হয়েছে।",
+    "REQUEST_CLOSED": "এই অনুরোধ বন্ধ হয়ে গেছে।"
+  },
+  "short": {
+    "needed": "প্রয়োজন",
+    "confirmed": "নিশ্চিত",
+    "remaining": "বাকি"
+  }
+}

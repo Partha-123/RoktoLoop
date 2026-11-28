@@ -1,0 +1,58 @@
+/* RoktoLoop design tokens — single source of truth for colour, type, radius, spacing.
+   Red is reserved for brand + emergency; calm neutrals and teal carry most of the UI. */
+:root {
+  /* Brand */
+  --rl-primary-50:  #FDEEF0;
+  --rl-primary-100: #FAD5DA;
+  --rl-primary-500: #E23B4E;
+  --rl-primary-600: #C81E3A;   /* primary brand / main CTA */
+  --rl-primary-700: #A3122A;
+  --rl-primary-900: #5E0A18;
+
+  --rl-secondary-50:  #E8F5F3;
+  --rl-secondary-600: #0F766E; /* trust / verified / info */
+  --rl-secondary-700: #0B5C56;
+
+  --rl-accent-500: #F2A541;    /* hope / highlights, sparingly */
+
+  /* Neutrals (template's warm greys, kept) */
+  --rl-bg:        #FFFFFF;
+  --rl-surface:   #F5F3F1;
+  --rl-surface-2: #E9E6E3;
+  --rl-line:      #E4E1DD;
+  --rl-ink:       #0B0B10;     /* dark panels, footer */
+  --rl-text:      #16161D;
+  --rl-text-muted:#5F5E66;     /* 6.3:1 on white */
+  --rl-text-subtle:#8A8891;
+
+  /* Status */
+  --rl-success: #15803D;
+  --rl-warning: #B45309;
+  --rl-error:   #B91C1C;
+  --rl-emergency: #DC2626;
+  --rl-emergency-bg: #FEF2F2;
+
+  /* Type: Bangla first, Latin matched */
+  --rl-font-sans: "Onest", "Noto Sans Bengali", system-ui, sans-serif;
+  --rl-font-bn:   "Noto Sans Bengali", "Hind Siliguri", "Onest", system-ui, sans-serif;
+  --rl-leading-en: 1.5;
+  --rl-leading-bn: 1.7;        /* conjuncts need room */
+
+  /* Radius (from template) */
+  --rl-radius-pill: 9999px;
+  --rl-radius-card: 1.5rem;
+  --rl-radius-card-sm: 1rem;
+  --rl-radius-control: 0.75rem;
+
+  /* Touch target minimum */
+  --rl-tap: 44px;
+
+  --rl-shell: 80rem;
+}
+
+html[lang="bn"] body { font-family: var(--rl-font-bn); line-height: var(--rl-leading-bn); letter-spacing: 0; }
+html[lang="en"] body { font-family: var(--rl-font-sans); line-height: var(--rl-leading-en); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+}

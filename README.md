@@ -1,0 +1,57 @@
+# RoktoLoop — রক্তলুপ
+
+A Bangladesh-first, bilingual (বাংলা / English) blood request coordination platform. A requester posts one request. RoktoLoop alerts nearby, eligible, compatible donors in paced waves (**QDPA**). Several donors can each commit 1–2 bags, and alerts stop as soon as every bag is confirmed.
+
+> Status: **local development build, not deployed.** See [`docs/STATUS.md`](docs/STATUS.md) for what is done, tested and still open.
+
+## Quick start (macOS / Linux, all free)
+
+Requirements: Python 3.10+ (the script installs it through `uv` if missing) and Node.js 18+ ([nodejs.org](https://nodejs.org)).
+
+```bash
+bash setup.sh     # installs packages, runs all tests, builds, imports hospitals from OpenStreetMap, seeds demo data
+bash run.sh       # API on http://127.0.0.1:8000 (docs at /api/docs) + website on http://localhost:5173
+```
+
+Logs and test results are written to `logs/`. Your local admin login is in `logs/LOCAL-ADMIN-LOGIN.txt`. Demo accounts (password `demo-pass-2026`): `requester@`, `donor@`, `volunteer@`, `staff@demo.roktoloop.test`.
+
+## Project layout
+
+| Path | What |
+| --- | --- |
+| `backend/roktoloop_core/` | Pure domain logic (no framework): blood compatibility, eligibility, geo, fatigue, ordering (AI-2), **QDPA**, multi-donor contributions, AI-1 extraction, AI-3 duplicate/risk rules, bilingual messages |
+| `backend/app/` | FastAPI app: models, auth, routers, services, background worker (QDPA waves, expiry, notification dispatch) |
+| `backend/tests/` | Core tests, the reference contribution store tests, and API end-to-end tests |
+| `backend/scripts/` | `import_hospitals_osm.py`, `seed_demo.py`, `gen_vapid.py` |
+| `frontend/` | React + Vite + TypeScript + Tailwind, bn/en i18n, Leaflet/OpenStreetMap maps, PWA push |
+| `simulation/` | Experiment 1: QDPA vs broadcast vs fixed rings |
+| `brand/` | Logo set and app icons |
+| `docs/` | QDPA, multi-donor fulfilment, status |
+
+## Databases
+
+Local development uses **SQLite** (zero install). Production uses **PostgreSQL**: set `DATABASE_URL=postgresql+psycopg://…`. The same code runs on both. Request-level locking is `SELECT … FOR UPDATE` on Postgres and `BEGIN IMMEDIATE` on SQLite.
+
+Schema changes are versioned with **Alembic** (`backend/alembic/versions/`):
+
+```bash
+cd backend && source .venv/bin/activate
+alembic upgrade head                      # create / update the schema (uses DATABASE_URL)
+alembic revision --autogenerate -m "…"    # after changing app/models.py
+```
+
+On a fresh production database run `alembic upgrade head` before the first start.
+
+## Tests
+
+```bash
+cd backend && source .venv/bin/activate && python -m pytest -q                       # SQLite
+TEST_DATABASE_URL=postgresql+psycopg:///roktoloop_test python -m pytest -q          # same suite on PostgreSQL (createdb roktoloop_test first)
+cd frontend && npx tsc -b && npx vitest run
+```
+
+Tests never read real provider keys from `backend/.env`.
+
+## Principles
+
+No fake features or invented statistics. Demo data is labelled. No paid services. Nothing is deployed without explicit approval.

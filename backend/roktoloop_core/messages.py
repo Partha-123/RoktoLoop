@@ -1,0 +1,113 @@
+"""Server-side bilingual text for notifications and progress lines.
+
+The web UI uses frontend/src/i18n/{bn,en}/contribution.json for the same
+strings; notification/email bodies are rendered here in the recipient's saved
+language. Bangla output uses Bangla digits.
+"""
+from __future__ import annotations
+
+from .contributions import Progress
+
+BN_DIGITS = str.maketrans("0123456789", "০১২৩৪৫৬৭৮৯")
+
+
+def bn_num(n: int) -> str:
+    return str(n).translate(BN_DIGITS)
+
+
+def _bags_en(n: int) -> str:
+    return f"{n} bag" if n == 1 else f"{n} bags"
+
+
+def progress_line(p: Progress, lang: str) -> str:
+    if lang == "bn":
+        if p.remaining == 0:
+            return f"{bn_num(p.required)} ব্যাগের সবগুলো নিশ্চিত হয়েছে"
+        return f"{bn_num(p.required)} ব্যাগের মধ্যে {bn_num(p.confirmed)} ব্যাগ নিশ্চিত — আরও {bn_num(p.remaining)} ব্যাগ প্রয়োজন"
+    if p.remaining == 0:
+        return f"All {_bags_en(p.required)} confirmed"
+    return f"{p.confirmed} out of {p.required} bags fulfilled — {_bags_en(p.remaining)} still needed"
+
+
+def requester_summary(p: Progress, lang: str) -> list[str]:
+    """Confirmed and pending always shown separately."""
+    if lang == "bn":
+        return [f"আপনার অনুরোধে {bn_num(p.required)} ব্যাগ প্রয়োজন।",
+                f"{bn_num(p.confirmed)} ব্যাগ নিশ্চিত",
+                f"{bn_num(p.pending)} ব্যাগ অপেক্ষমাণ (এখনো নিশ্চিত নয়)",
+                f"আরও {bn_num(p.remaining)} ব্যাগ প্রয়োজন"]
+    return [f"Your request needs {_bags_en(p.required)}.",
+            f"{_bags_en(p.confirmed)} confirmed",
+            f"{_bags_en(p.pending)} pending (not yet confirmed)",
+            f"{_bags_en(p.remaining)} still needed"]
+
+
+NOTIFICATIONS = {
+    "CONTRIBUTION_SUBMITTED": {"en": "A donor offered {units} — please call and confirm.",
+                               "bn": "একজন রক্তদাতা {units} দিতে চেয়েছেন — ফোন করে নিশ্চিত করুন।"},
+    "CONTRIBUTION_CONFIRMED": {"en": "Your {units} is confirmed. Thank you!",
+                               "bn": "আপনার {units} নিশ্চিত হয়েছে। ধন্যবাদ!"},
+    "CONTRIBUTION_CANCELLED": {"en": "A commitment of {units} was cancelled. We'll look for more donors.",
+                               "bn": "{units}-এর একটি প্রতিশ্রুতি বাতিল হয়েছে। আমরা আরও রক্তদাতা খুঁজব।"},
+    "REQUEST_FULFILLED": {"en": "All bags are confirmed. No more donors are needed.",
+                          "bn": "সব ব্যাগ নিশ্চিত হয়েছে। আর রক্তদাতার প্রয়োজন নেই।"},
+    "REQUEST_NEEDS_DONORS": {"en": "A commitment was cancelled — {remaining} still needed.",
+                             "bn": "একটি প্রতিশ্রুতি বাতিল হয়েছে — আরও {remaining} প্রয়োজন।"},
+    "ALERT_NEW": {"en": "Urgent: {group} blood needed at {hospital} ({distance}). Can you help?",
+                  "bn": "জরুরি: {hospital_bn}-এ {group} রক্ত প্রয়োজন ({distance})। আপনি কি সাহায্য করতে পারবেন?"},
+    "CONTRIBUTION_REJECTED": {"en": "Thanks for offering — the requester no longer needs your {units}.",
+                              "bn": "সাড়া দেওয়ার জন্য ধন্যবাদ — আপনার {units} আর প্রয়োজন নেই।"},
+    "CONTRIBUTION_COMPLETED": {"en": "Donation recorded. Thank you for saving a life!",
+                               "bn": "রক্তদান নথিভুক্ত হয়েছে। জীবন বাঁচানোর জন্য ধন্যবাদ!"},
+    "CONTRIBUTION_EXPIRED": {"en": "Your offer of {units} expired because it wasn't confirmed in time.",
+                             "bn": "সময়মতো নিশ্চিত না হওয়ায় আপনার {units}-এর প্রস্তাবের মেয়াদ শেষ।"},
+    "CONTRIBUTION_CHANGED": {"en": "A donor changed their offer to {units}.",
+                             "bn": "একজন রক্তদাতা তাঁর প্রস্তাব {units}-এ বদলেছেন।"},
+    "REQUEST_PARTIALLY_FULFILLED": {"en": "Good news: {confirmed} confirmed, {remaining} still needed.",
+                                    "bn": "সুখবর: {confirmed} নিশ্চিত, আরও {remaining} প্রয়োজন।"},
+    "REQUEST_ALMOST_FULFILLED": {"en": "Almost there: only {remaining} still needed.",
+                                 "bn": "প্রায় পূর্ণ: মাত্র আরও {remaining} প্রয়োজন।"},
+    "REQUEST_CANCELLED": {"en": "The request you offered to help with was cancelled.",
+                          "bn": "আপনি যে অনুরোধে সাহায্য করতে চেয়েছিলেন সেটি বাতিল হয়েছে।"},
+    "REQUEST_EXPIRED": {"en": "A request you offered to help with has passed its deadline.",
+                        "bn": "আপনি যে অনুরোধে সাহায্য করতে চেয়েছিলেন তার সময়সীমা পেরিয়ে গেছে।"},
+    "REQUEST_ESCALATED": {"en": "No more eligible donors nearby for a {group} request at {hospital}. Please help find donors.",
+                          "bn": "{hospital}-এ {group} অনুরোধের জন্য কাছে আর উপযুক্ত রক্তদাতা নেই। রক্তদাতা খুঁজতে সাহায্য করুন।"},
+    "REQUEST_FLAGGED": {"en": "A new request needs review ({reasons}).",
+                        "bn": "একটি নতুন অনুরোধ যাচাই প্রয়োজন ({reasons})।"},
+    "PASSWORD_RESET": {"en": "Reset your RoktoLoop password: {link} (valid 30 minutes).",
+                       "bn": "আপনার RoktoLoop পাসওয়ার্ড রিসেট করুন: {link} (৩০ মিনিট বৈধ)।"},
+}
+
+TITLES = {"ALERT_NEW": {"en": "Blood needed nearby", "bn": "কাছেই রক্ত প্রয়োজন"},
+          "REQUEST_FULFILLED": {"en": "Request fulfilled", "bn": "অনুরোধ পূর্ণ"},
+          "PASSWORD_RESET": {"en": "Password reset", "bn": "পাসওয়ার্ড রিসেট"}}
+
+
+def render_title(kind: str, lang: str) -> str:
+    return TITLES.get(kind, {}).get(lang) or ("RoktoLoop" if lang == "en" else "রক্তলুপ")
+
+
+BAG_KEYS = {"units", "remaining", "confirmed", "pending", "required", "before"}
+
+
+class _Safe(dict):
+    def __missing__(self, key):
+        return ""
+
+
+def render_notification(kind: str, lang: str, **data) -> str:
+    tpl = NOTIFICATIONS.get(kind, {}).get(lang)
+    if tpl is None:
+        return kind.replace("_", " ").capitalize()
+    fmt = _Safe()
+    for k, v in data.items():
+        if isinstance(v, bool):
+            fmt[k] = v
+        elif isinstance(v, int) and k in BAG_KEYS:
+            fmt[k] = (bn_num(v) + " ব্যাগ") if lang == "bn" else _bags_en(v)
+        elif isinstance(v, (int, float)) and lang == "bn":
+            fmt[k] = str(v).translate(BN_DIGITS)
+        else:
+            fmt[k] = v
+    return tpl.format_map(fmt)

@@ -1,0 +1,41 @@
+# Render Blueprint for the RoktoLoop API (free instance). Prepared; NOT deployed.
+# Secrets are marked sync: false so they are entered in the Render dashboard, never in git.
+services:
+  - type: web
+    name: roktoloop-api
+    runtime: python
+    plan: free
+    region: singapore          # closest Render region to Bangladesh; confirm it is offered for free instances
+    rootDir: backend
+    buildCommand: pip install -r requirements.txt
+    # Apply migrations, then start the API (the QDPA worker runs inside it).
+    startCommand: alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port $PORT --proxy-headers
+    healthCheckPath: /api/health
+    autoDeploy: false          # deploy only when you choose
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.14.2"   # the version all tests ran on
+      - key: ROKTOLOOP_ENV
+        value: production
+      - key: DEMO_MODE
+        value: "false"
+      - key: WORKER_ENABLED
+        value: "true"
+      - key: WORKER_INTERVAL_SECONDS
+        value: "30"
+      - key: DATABASE_URL       # Supabase SESSION pooler string (IPv4, port 5432)
+        sync: false
+      - key: SECRET_KEY
+        generateValue: true
+      - key: PHONE_HASH_SALT
+        generateValue: true
+      - key: PROXY_SECRET        # must equal the Cloudflare Pages PROXY_SECRET
+        sync: false
+      - key: FRONTEND_ORIGIN     # e.g. https://roktoloop.pages.dev
+        sync: false
+      - key: VAPID_PUBLIC_KEY
+        sync: false
+      - key: VAPID_PRIVATE_KEY
+        sync: false
+      - key: VAPID_SUBJECT
+        sync: false

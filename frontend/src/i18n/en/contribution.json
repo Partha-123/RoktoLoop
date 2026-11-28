@@ -1,0 +1,65 @@
+{
+  "title": "Blood needed",
+  "needed": "Blood needed: {{count}} bag(s)",
+  "alreadyConfirmed": "Already confirmed: {{count}} bag(s)",
+  "pending": "Waiting for confirmation: {{count}} bag(s)",
+  "stillNeeded": "Still needed: {{count}} bag(s)",
+  "progress": "{{confirmed}} out of {{required}} bags fulfilled — {{remaining}} still needed",
+  "progressDone": "All {{required}} bags confirmed",
+  "selectContribution": "How many bags can you arrange?",
+  "oneBag": "1 bag (myself)",
+  "twoBags": "2 bags (myself + 1 person I bring)",
+  "oneBagRule": "One person can give only one bag per donation. Choose 2 only if you will bring another donor.",
+  "willComplete": "This will cover all remaining bags.",
+  "willLeave": "{{count}} more bag(s) will still be needed after yours.",
+  "confirm": "Confirm my contribution",
+  "adjustPrompt": "Only {{available}} bag(s) are left. Commit {{available}} instead?",
+  "adjustYes": "Yes, commit {{available}}",
+  "fullyCommitted": "Every bag is already promised. Thank you — we'll alert you if a donor cancels.",
+  "fulfilled": "This request is fulfilled. No more donors needed.",
+  "myContributions": "My blood contributions",
+  "status": {
+    "pending": "Waiting for confirmation",
+    "confirmed": "Confirmed",
+    "completed": "Donated",
+    "cancelled": "Cancelled",
+    "rejected": "Not needed",
+    "expired": "Expired"
+  },
+  "fulfillment": {
+    "looking_for_donors": "Looking for donors",
+    "partially_fulfilled": "Partially fulfilled",
+    "almost_fulfilled": "Almost fulfilled",
+    "fulfilled": "Fulfilled"
+  },
+  "actions": {
+    "cancel": "Cancel my commitment",
+    "changeUnits": "Change bags",
+    "confirm": "Confirm donor",
+    "reject": "Not needed",
+    "complete": "Mark donated"
+  },
+  "errors": {
+    "CONTRIB_EXCEEDS_REMAINING": "Only {{available}} bag(s) are still open.",
+    "CONTRIB_REQUEST_FULLY_COMMITTED": "Every bag is already promised.",
+    "CONTRIB_REQUEST_FULFILLED": "This request is already fulfilled.",
+    "CONTRIB_DUPLICATE": "You have already committed to this request. Change your bags instead.",
+    "CONTRIB_INCOMPATIBLE_GROUP": "Your blood group can't be used for this request.",
+    "CONTRIB_DONOR_NOT_ELIGIBLE": "You're not eligible to donate yet.",
+    "CONTRIB_UNITS_ABOVE_DONOR_MAX": "You can arrange at most {{max}} bags.",
+    "CONTRIB_UNITS_TOO_LOW": "Choose at least 1 bag.",
+    "CONTRIB_UNITS_NOT_INTEGER": "Choose a whole number of bags.",
+    "CONTRIB_OWN_REQUEST": "You can't donate to your own request here.",
+    "CONTRIB_FORBIDDEN": "You don't have permission to do this.",
+    "CONTRIB_INVALID_TRANSITION": "This change isn't possible now.",
+    "CONTRIB_CONFIRMED_CANNOT_INCREASE": "A confirmed commitment can only be reduced.",
+    "CONTRIB_NOT_ACTIVE": "This commitment is no longer active.",
+    "REQUEST_CANCELLED": "This request was cancelled.",
+    "REQUEST_CLOSED": "This request is closed."
+  },
+  "short": {
+    "needed": "Needed",
+    "confirmed": "Confirmed",
+    "remaining": "Still needed"
+  }
+}

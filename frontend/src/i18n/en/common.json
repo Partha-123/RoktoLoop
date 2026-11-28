@@ -1,0 +1,134 @@
+{
+  "brand": "RoktoLoop",
+  "skip": "Skip to content",
+  "demoBanner": "Demo data: donors shown here are synthetic test accounts, not real people.",
+  "nav": { "home": "Home", "requests": "Requests", "findDonors": "Find donors", "hospitals": "Hospitals", "howItWorks": "How it works", "donate": "Donation info", "about": "About", "menu": "Menu", "close": "Close", "dashboard": "Dashboard", "login": "Log in", "register": "Become a donor", "logout": "Log out", "logoutAll": "Log out on all devices", "needBlood": "Need blood", "notifications": "Notifications", "settings": "Settings", "admin": "Admin", "profile": "Donor profile" },
+  "lang": { "label": "Language", "bn": "বাংলা", "en": "English" },
+  "common": { "loading": "Loading…", "retry": "Try again", "save": "Save", "saved": "Saved", "cancel": "Cancel", "back": "Back", "next": "Next", "submit": "Submit", "edit": "Edit", "close": "Close", "yes": "Yes", "no": "No", "optional": "optional", "required": "required", "bags_one": "{{count}} bag", "bags_other": "{{count}} bags", "km": "km", "empty": "Nothing here yet.", "error": "Something went wrong. Please try again.", "offline": "You seem to be offline. Check your connection.", "viewAll": "View all", "search": "Search", "verified": "Verified", "unverified": "Not yet verified", "map": "Map", "details": "Details", "by": "by" },
+  "bloodGroup": "Blood group",
+  "urgency": { "label": "Urgency", "normal": "Normal", "urgent": "Urgent", "critical": "Critical (life-threatening)" },
+  "reqStatus": { "open": "Looking for donors", "partially_matched": "Partially fulfilled", "matched": "All bags committed", "escalated": "Volunteers helping", "completed": "Completed", "expired": "Expired", "cancelled": "Cancelled", "draft": "Draft" },
+  "home": {
+    "eyebrow": "Blood coordination for Bangladesh",
+    "title1": "The right donors,", "title2": "at the right hospital,", "title3": "without the panic.",
+    "lead": "Post one request. RoktoLoop alerts nearby, eligible, compatible donors in small waves — and stops the moment enough bags are confirmed.",
+    "ctaNeed": "I need blood", "ctaDonate": "Become a donor",
+    "trust1": "Phone numbers stay private", "trust2": "Bangla & English", "trust3": "No donor spam",
+    "stepsTitle": "How a request moves",
+    "s1": "Request", "s2": "Match", "s3": "Alert", "s4": "Donate",
+    "featuresEyebrow": "Why RoktoLoop", "featuresTitle": "Built for how Bangladesh finds blood",
+    "f1t": "Write it the way you talk", "f1d": "Type “Kal sokal 10 tar moddhe Enam Medical e 2 bag A+ lagbe” — we fill the form, you confirm.",
+    "f2t": "Hospital-centred matching", "f2d": "We search around the hospital, not around you, and only contact donors who can actually donate.",
+    "f3t": "Waves, not floods", "f3d": "Donors are alerted a few at a time. Alerts stop as soon as the bags are covered.",
+    "f4t": "Many donors, one request", "f4d": "Six bags? Several donors can each commit 1–2 bags. Everyone sees what is still needed.",
+    "f5t": "Respectful to donors", "f5d": "Alert limits, quiet hours and one-tap pause. Saying no never counts against you.",
+    "f6t": "Checked, not blocked", "f6d": "Duplicate and unusual requests are flagged for a human to review — never auto-banned.",
+    "statsEyebrow": "On the platform now", "statsTitle": "Live counts from our database.",
+    "statDonors": "Registered donors", "statHospitals": "Hospitals listed", "statOpen": "Open requests", "statBags": "Bags confirmed",
+    "statsDemo": "Demo environment — counts include synthetic test donors.",
+    "ctaTitle": "Someone near you needs blood today.", "ctaText": "Register once. We only alert you when you're eligible, nearby and it's really needed."
+  },
+  "how": {
+    "title": "How RoktoLoop works", "lead": "Four steps from an urgent message to a confirmed donor.",
+    "r1t": "1. Post the request", "r1d": "Paste or type the message in Bangla, Banglish or English, or fill a short form. Check the fields we filled and confirm.",
+    "r2t": "2. We find eligible donors near the hospital", "r2d": "Compatible blood group, past their donation interval, available, and not alerted too recently.",
+    "r3t": "3. Alerts go out in waves", "r3d": "We alert just enough of the nearest donors. If too few respond, the next wave goes a little further out, faster as the deadline gets closer.",
+    "r4t": "4. Donors commit, you confirm", "r4d": "Donors say how many bags they can arrange. You call them and confirm. When every bag is confirmed, alerts stop.",
+    "qdpaTitle": "Why waves?", "qdpaText": "Alerting every donor at once gets one quick reply — and burns out the people who live near big hospitals. In our simulations, waves needed far fewer alerts per fulfilled request. They can be slower to the first reply, so critical requests start with bigger waves."
+  },
+  "info": {
+    "title": "Blood donation basics", "lead": "General guidance. The hospital always makes the final decision.",
+    "whoTitle": "Who can usually donate", "who1": "Aged 18–60 and in good health", "who2": "Weight at least 45 kg (women) / 48 kg (men)", "who3": "About 4 months since your last whole-blood donation",
+    "beforeTitle": "Before you donate", "before1": "Eat a proper meal and drink water", "before2": "Sleep well the night before", "before3": "Bring your phone and ID",
+    "afterTitle": "After you donate", "after1": "Rest 10–15 minutes and drink fluids", "after2": "Avoid heavy lifting for the day", "after3": "Tell the staff if you feel dizzy",
+    "oneBag": "One person gives one bag per donation. If you commit 2 bags in RoktoLoop, it means you will bring one more donor.",
+    "compatTitle": "Who can give to whom (red cells)", "recipient": "Patient", "donors": "Can receive from",
+    "disclaimer": "RoktoLoop is not a medical service. Screening and cross-matching are done by hospital staff."
+  },
+  "find": { "title": "Find donors near a hospital", "lead": "See how many compatible, available donors live near a hospital. Names and locations are never shown.", "hospital": "Hospital", "pickHospital": "Choose a hospital", "group": "Blood group needed", "check": "Check availability", "total": "{{count}} compatible donors within 20 km", "exact": "{{count}} with exactly {{group}}", "bands": "By distance from the hospital", "postRequest": "Post a request to alert them", "none": "No available donors registered nearby yet. Post a request anyway — volunteers can help." },
+  "requests": { "title": "Open blood requests", "lead": "Requests that still need donors. Contact details are shared only after you commit.", "filterGroup": "Blood group", "all": "All", "deadline": "Needed by", "empty": "No open requests right now.", "view": "View & help", "needBags": "{{remaining}} of {{required}} bags still needed" },
+  "create": {
+    "title": "Request blood", "lead": "Takes about a minute. We'll alert nearby donors who can actually donate.",
+    "modeText": "Type a message", "modeForm": "Fill a form",
+    "textLabel": "Describe what you need", "textHint": "Bangla, Banglish or English. Example: আগামীকাল সকাল ১০টার মধ্যে এনাম মেডিকেলে ২ ব্যাগ A+ রক্ত লাগবে",
+    "understand": "Read my message", "understood": "We filled what we could. Please check every field.", "missing": "Still needed: {{fields}}", "uncertain": "Please double-check: {{fields}}",
+    "field_blood_group": "blood group", "field_units": "bags", "field_hospital": "hospital", "field_deadline": "deadline",
+    "units": "Bags needed", "hospital": "Hospital", "searchHospital": "Search hospital name or area", "deadline": "Needed by (date and time)", "phone": "Contact phone", "phoneHint": "Shared only with donors who commit and with staff who verify.", "note": "Note for donors", "noteHint": "Optional. Don't include the patient's name or medical details.",
+    "submit": "Post request", "posting": "Posting…", "loginFirst": "Log in or create an account to post a request.",
+    "duplicateTitle": "This looks like a request you already posted", "duplicateText": "Open the existing request instead, or post anyway if this is a different patient.", "openExisting": "Open existing request", "postAnyway": "It's a different patient — post anyway",
+    "done": "Request posted. We're alerting nearby donors now.", "reviewNote": "A volunteer will review this request; it is already live."
+  },
+  "detail": {
+    "hospital": "Hospital", "deadline": "Needed by", "posted": "Posted", "contact": "Contact", "directions": "Open in map",
+    "progressTitle": "Blood requirement", "committed": "{{confirmed}}/{{required}} bags confirmed",
+    "help": "Can you help?", "loginToHelp": "Log in as a donor to respond.", "setupDonor": "Set up your donor profile to respond.",
+    "reason": {
+      "CONTRIB_OWN_REQUEST": "This is your request.", "REQUEST_CLOSED": "This request is closed.", "CONTRIB_NO_DONOR_PROFILE": "Create a donor profile first.",
+      "CONTRIB_INCOMPATIBLE_GROUP": "Your blood group can't be used for this patient.", "CONTRIB_DONOR_NOT_ELIGIBLE": "You're not eligible to donate yet.",
+      "CONTRIB_DUPLICATE": "You've already committed to this request.", "CONTRIB_REQUEST_FULLY_COMMITTED": "Every bag is already promised.", "AUTH_REQUIRED": "Log in to respond."
+    },
+    "interested": "Interested — need more info", "unavailable": "I can't this time", "respondedThanks": "Thanks for letting us know.",
+    "yourContribution": "Your commitment", "manage": "Manage request", "cancelRequest": "Cancel this request", "cancelConfirm": "Cancel this request? Donors who committed will be told.",
+    "donorsTitle": "Donors who responded", "noDonors": "No donor has committed yet. Alerts are going out in waves.",
+    "funnelTitle": "Alert progress", "alerted": "Alerted", "delivered": "Delivered", "viewed": "Viewed", "interestedN": "Interested", "committedN": "Committed", "waves": "Waves",
+    "verify": "Mark as verified", "verifiedBy": "Verified by hospital or volunteer", "qdpa": "Alerting status"
+  },
+  "hospitals": { "title": "Hospitals", "lead": "Hospitals with locations from OpenStreetMap. Verified entries were checked by our team.", "search": "Search by name or area", "openRequests": "{{count}} open requests", "phone": "Phone", "address": "Address", "bloodBank": "Has blood bank", "source": "Location data © OpenStreetMap contributors", "requestHere": "Request blood here", "empty": "No hospitals match." },
+  "auth": {
+    "loginTitle": "Welcome back", "registerTitle": "Create your account", "registerLead": "Free. Your phone number is never shown publicly.",
+    "name": "Full name", "email": "Email", "phone": "Mobile number", "password": "Password", "passwordHint": "At least 8 characters.",
+    "login": "Log in", "register": "Create account", "noAccount": "New here?", "haveAccount": "Already have an account?", "forgot": "Forgot password?",
+    "forgotTitle": "Reset your password", "forgotLead": "Enter your email. If an account exists, we'll send a reset link.", "sendLink": "Send reset link", "linkSent": "If that email is registered, a reset link is on its way. In local development the link appears in the server log.",
+    "resetTitle": "Choose a new password", "newPassword": "New password", "resetDone": "Password changed. You can log in now.", "consent": "By creating an account you agree to the Terms and Privacy Policy."
+  },
+  "dash": {
+    "title": "Your dashboard", "hello": "Hello, {{name}}",
+    "becomeDonor": "Become a donor", "becomeDonorText": "Add your blood group and area so we can alert you when someone nearby needs you.",
+    "eligible": "You can donate", "notEligible": "Next eligible: {{date}}", "availability": "Available for alerts", "paused": "Alerts paused",
+    "alertsTitle": "Requests sent to you", "noAlerts": "No alerts yet. We'll only alert you when you're nearby, eligible and needed.",
+    "myContribTitle": "My blood contributions", "noContrib": "You haven't committed to a request yet.",
+    "myRequestsTitle": "My requests", "noRequests": "You haven't posted a request.",
+    "responded": "Responded", "pendingNote": "Waiting for the requester to call and confirm.", "cancelCommit": "Cancel my commitment", "cancelCommitConfirm": "Cancel your commitment? The requester will be told and we'll look for another donor.",
+    "volunteerTitle": "Volunteer tools", "openAdmin": "Open review queue"
+  },
+  "donor": {
+    "title": "Donor profile", "lead": "We store your area to about 500 m, never your exact location.",
+    "group": "Your blood group", "lastDonation": "Last whole-blood donation", "never": "Never / don't remember",
+    "location": "Your usual area", "useMyLocation": "Use my location", "locating": "Finding your location…", "locDenied": "Location permission denied. Tap the map instead.", "tapMap": "Tap the map to set your area.", "areaLabel": "Area name (e.g. Savar, Mirpur 10)",
+    "alertsTitle": "Alert preferences", "available": "I'm available to donate", "alertsEnabled": "Send me emergency alerts", "night": "Allow critical alerts at night (11 pm – 7 am)",
+    "max24": "Max alerts per day", "max30": "Max alerts per month", "systemDefault": "System default", "pause": "Pause alerts", "pauseDays": "Pause for", "days": "{{count}} days", "noPause": "Don't pause",
+    "save": "Save profile", "remove": "Stop being a donor", "removeConfirm": "Remove your donor profile? You'll stop receiving alerts.",
+    "pushTitle": "Phone notifications", "pushText": "Get alerts on this device even when RoktoLoop is closed.", "pushEnable": "Turn on notifications", "pushOn": "Notifications are on for this device", "pushUnsupported": "This browser can't receive push notifications. On iPhone, add RoktoLoop to your Home Screen first.", "pushNotConfigured": "Push notifications aren't configured on this server yet. You'll still get in-app alerts.", "pushDenied": "Notifications are blocked in your browser settings."
+  },
+  "notif": { "title": "Notifications", "markAll": "Mark all as read", "empty": "No notifications.", "channels": "Delivery" },
+  "settings": { "title": "Settings", "account": "Account", "language": "Language", "languageHint": "Notifications and emails use this language too.", "saved": "Settings saved." },
+  "faq": {
+    "title": "Frequently asked questions",
+    "q1": "Is RoktoLoop free?", "a1": "Yes. Donating and requesting are free. Paying or selling blood is not allowed.",
+    "q2": "Who sees my phone number?", "a2": "Nobody browsing. Requesters see a donor's number only after the donor commits; donors see the requester's number only after committing.",
+    "q3": "Why didn't every donor get an alert?", "a3": "We alert in waves to avoid spamming donors. If not enough people respond, the next wave goes out automatically.",
+    "q4": "Can one donor give 2 bags?", "a4": "One person gives one bag per donation. Choosing 2 bags means you'll bring another donor with you.",
+    "q5": "What happens if I say I can't?", "a5": "Nothing bad. Declining never lowers your priority for future alerts.",
+    "q6": "Does RoktoLoop decide if I'm fit to donate?", "a6": "No. We only check the time since your last donation. Hospital staff screen every donor."
+  },
+  "contact": { "title": "Contact & help", "lead": "RoktoLoop is a student project at Daffodil International University (SE-331).", "emergency": "In a medical emergency call 999.", "email": "Email the team", "report": "To report a fake or paid-blood request, use the report option on the request or email us." },
+  "about": { "title": "About RoktoLoop", "lead": "A bilingual, Bangladesh-first platform for coordinating blood requests.", "p1": "In Bangladesh most blood for patients is arranged by families, often through Facebook posts and phone calls. Requests get reposted long after they're filled, and the same donors near big hospitals get called again and again.", "p2": "RoktoLoop turns a request into a short, paced list of the donors most likely to help, keeps everyone's phone number private, and stops alerting when enough bags are confirmed.", "teamTitle": "Team", "honest": "What we don't do", "honestText": "We don't diagnose, decide medical fitness, or sell blood. Every AI suggestion is shown to a person to confirm." },
+  "privacy": { "title": "Privacy policy", "updated": "Last updated: 25 November 2026", "body": "We collect your name, email, phone, blood group, last donation date and an approximate area (rounded to about 500 m). Phone numbers are shared only after a donor commits to a request. Requests store a masked copy of the text you typed. We do not sell data. You can delete your donor profile at any time from your profile page, and ask us to delete your account. Data is processed under Bangladesh's Personal Data Protection Ordinance 2025; health-related data gets extra protection." },
+  "terms": { "title": "Terms of use", "body": "Use RoktoLoop only for genuine blood requests. Buying or selling blood is forbidden. Fake requests may be removed after human review. RoktoLoop is a coordination tool, not a medical service; hospital staff decide donor fitness and compatibility. This is an academic prototype provided without warranty." },
+  "footer": { "tagline": "Bangladesh-first blood coordination. Fewer calls, faster donors, no spam.", "platform": "Platform", "help": "Help", "legal": "Legal", "rights": "© 2026 RoktoLoop — SE-331 student project, Daffodil International University.", "emergency": "Medical emergency? Call 999." },
+  "notFound": { "title": "Page not found", "text": "The page you're looking for doesn't exist.", "home": "Go home" },
+  "admin": {
+    "title": "Admin", "overview": "Overview", "requests": "Requests", "users": "Users", "hospitals": "Hospitals", "policy": "Alert policy", "audit": "Audit log",
+    "needsReview": "Needs review", "allRequests": "All", "risk": "Risk", "reasons": "Reasons", "clear": "Looks fine", "verify": "Verify", "cancelReq": "Cancel request", "fulfilment": "Fulfilment",
+    "drift": "Counters differ from contributions — recalculate", "recalc": "Recalculate", "history": "History", "role": "Role", "active": "Active", "deactivate": "Deactivate", "activate": "Activate", "hospitalFor": "Hospital (for staff)",
+    "addHospital": "Add hospital", "nameEn": "Name (English)", "nameBn": "Name (Bangla)", "area": "Area", "district": "District", "lat": "Latitude", "lon": "Longitude", "aliases": "Other names (comma separated)",
+    "policyLead": "Every value is a setting, not a proven optimum. Changes are audited and apply to the next alert wave.", "default": "default", "savePolicy": "Save changes",
+    "kUsers": "Users", "kDonors": "Donors", "kHospitals": "Hospitals", "kReview": "Needs review", "kAlerts": "Alerts (30 days)", "kBags": "Bags confirmed (30 days)", "kUndelivered": "Undelivered notifications"
+  },
+  "errors": {
+    "AUTH_REQUIRED": "Please log in.", "FORBIDDEN": "You don't have permission for that.", "INVALID_CREDENTIALS": "Email or password is wrong.", "EMAIL_TAKEN": "An account with this email already exists.", "INVALID_PHONE": "Enter a Bangladeshi mobile number like 01712345678.", "WEAK_PASSWORD": "Choose a stronger password.", "RATE_LIMITED": "Too many attempts. Please wait a little and try again.", "VALIDATION_ERROR": "Please check the highlighted fields.", "NOT_FOUND": "Not found.", "SERVER_ERROR": "Server error. Please try again.", "CSRF_HEADER_MISSING": "Please reload the page.",
+    "RESET_TOKEN_INVALID": "This reset link is invalid or expired.", "LOCATION_OUTSIDE_BANGLADESH": "Choose a location inside Bangladesh.", "LAST_DONATION_IN_FUTURE": "The donation date can't be in the future.",
+    "INVALID_BLOOD_GROUP": "Choose a blood group.", "INVALID_UNITS": "Bags must be between 1 and 10.", "UNKNOWN_HOSPITAL": "Choose the hospital from the list.", "DEADLINE_TOO_SOON": "The deadline must be at least 30 minutes from now.", "DEADLINE_TOO_FAR": "The deadline must be within 14 days.", "INVALID_URGENCY": "Choose an urgency.", "REQUEST_DUPLICATE": "This looks like a duplicate request.",
+    "ALERT_CLOSED": "This alert is closed.", "CANNOT_DEMOTE_SELF": "You can't remove your own admin role.", "HOSPITAL_REQUIRED_FOR_STAFF": "Choose a hospital for hospital staff.", "INVALID_POLICY": "One of the values is out of range.", "CONTRIB_NO_DONOR_PROFILE": "Create a donor profile first.", "NETWORK": "Can't reach the server. Check your connection."
+  }
+}
