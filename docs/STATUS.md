@@ -1,17 +1,19 @@
 # Build status
 
-Updated 25 Nov 2026, end of Day 2 of [PLAN-3-DAYS.md](PLAN-3-DAYS.md). Each item is **Done (tested)**, **Done (manually checked)**, **Partial**, or **Not started**. Nothing is deployed.
+Updated 28 Nov 2026, end of Day 3 of [PLAN-3-DAYS.md](PLAN-3-DAYS.md). Each item is **Done (tested)**, **Done (manually checked)**, **Partial**, or **Not started**. Nothing is deployed.
 
-## Test results (actually run, 25 Nov 2026)
+## Test results (actually run, 28 Nov 2026 13:00)
 
 | Suite | Command | Result |
 | --- | --- | --- |
-| Backend on SQLite (core, contributions, API, web push) | `cd backend && python -m pytest -q` | **105 passed** |
-| Same backend suite on PostgreSQL 18 | `TEST_DATABASE_URL=postgresql+psycopg:///roktoloop_test python -m pytest -q` | **105 passed** |
+| Backend on SQLite | `cd backend && python -m pytest -q` | **106 passed** |
+| Same backend suite on PostgreSQL 18 | `TEST_DATABASE_URL=postgresql+psycopg:///roktoloop_test python -m pytest -q` | **106 passed** |
 | Migrations match models | `alembic check` | no drift |
 | Frontend type check | `cd frontend && npx tsc -b` | passes |
-| Frontend unit tests | `cd frontend && npx vitest run` | **14 passed** |
+| Frontend unit tests | `cd frontend && npx vitest run` | **16 passed** |
 | Production build | `cd frontend && npx vite build` | builds |
+
+Log: `logs/final-tests.log`. Details: [TESTING.md](TESTING.md).
 
 ## Done
 
@@ -50,6 +52,16 @@ Updated 25 Nov 2026, end of Day 2 of [PLAN-3-DAYS.md](PLAN-3-DAYS.md). Each item
 7. Frontend tests for the contribution panel (bag choices, over-commit "commit what's left" path, Bangla digits) and language persistence.
 8. English "1 bags" wording fixed. Tests no longer pick up real keys from `.env`.
 
+## Done on Day 3
+
+1. **Live QDPA wave verified** in the running app (daytime): an O− request at Dhaka Medical alerted 8 eligible O− donors 1.6–8.3 km away, widening the radius 5 → 10 km because O− donors are rare; next check paced 2 h later.
+2. **Deployment prepared (not deployed):** `render.yaml`, Cloudflare Pages `/api` proxy (`frontend/functions/api/[[path]].js`), production checks. Free tiers researched; Neon ruled out (see [DEPLOYMENT.md](DEPLOYMENT.md)).
+3. **Rate limiting behind the proxy:** real client IP accepted only with the shared `PROXY_SECRET`, so visitors are limited separately and cannot spoof IPs.
+4. **Bugs found and fixed while taking screenshots:** blood group missing in "11 with exactly O-"; three QDPA status codes shown raw in the admin view (now bn/en text, with a test that every code is covered); hospital choices had no accessible names for screen readers.
+5. **Simulation re-run** with the quiet-hours change, a fairness fix for the baselines, and an ablation (see `simulation/RESULTS.md`).
+6. **Docs:** ARCHITECTURE, API (50 endpoints, generated from the app), AI, NOTIFICATIONS, TESTING, DEPLOYMENT; QDPA doc corrected to match the code; 7 screenshots.
+7. **Git:** repository initialised with `.env`, databases, logs and old zip copies excluded; secret scan before commit.
+
 ## Partial / not started
 
 | Item | State |
@@ -59,7 +71,8 @@ Updated 25 Nov 2026, end of Day 2 of [PLAN-3-DAYS.md](PLAN-3-DAYS.md). Each item
 | Email | Provider not configured; notifications stay in-app (and web push) until SMTP is set |
 | SMS | Not included (no free provider) |
 | GetLayers template | Not received; site uses RoktoLoop's own design |
-| Screenshots, final docs, QDPA simulation re-run, deployment plan, completion report | Day 3 |
+| Automated browser (end-to-end UI) tests | Not started; UI flows checked by hand |
+| Simulation with 30 seeds for the final report | Current runs use 3 seeds |
 
 ## Known limitations
 

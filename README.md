@@ -26,7 +26,8 @@ Logs and test results are written to `logs/`. Your local admin login is in `logs
 | `frontend/` | React + Vite + TypeScript + Tailwind, bn/en i18n, Leaflet/OpenStreetMap maps, PWA push |
 | `simulation/` | Experiment 1: QDPA vs broadcast vs fixed rings |
 | `brand/` | Logo set and app icons |
-| `docs/` | QDPA, multi-donor fulfilment, status |
+| `docs/` | Architecture, API, QDPA, multi-donor fulfilment, AI, notifications, testing, deployment, status, screenshots |
+| `render.yaml`, `frontend/functions/` | Free-tier deployment config (API on Render, website + `/api` proxy on Cloudflare Pages). **Not deployed** |
 
 ## Databases
 
@@ -51,6 +52,21 @@ cd frontend && npx tsc -b && npx vitest run
 ```
 
 Tests never read real provider keys from `backend/.env`.
+
+## Documentation
+
+| Read this | For |
+| --- | --- |
+| [docs/STATUS.md](docs/STATUS.md) | What is done, tested, and still open |
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | How the pieces fit, privacy and security |
+| [docs/QDPA.md](docs/QDPA.md) | The research contribution: phased donor alerting |
+| [docs/CONTRIBUTIONS.md](docs/CONTRIBUTIONS.md) | Several donors filling one request |
+| [docs/AI.md](docs/AI.md) | AI-1, AI-2, AI-3 and their limits |
+| [docs/NOTIFICATIONS.md](docs/NOTIFICATIONS.md) | Channels, events, donor fatigue protection |
+| [docs/API.md](docs/API.md) | All 50 endpoints |
+| [docs/TESTING.md](docs/TESTING.md) | How to run the tests and what they cover |
+| [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) | Free hosting plan and steps (waiting for approval) |
+| [simulation/RESULTS.md](simulation/RESULTS.md) | Experiment 1 results |
 
 ## Principles
 
