@@ -30,7 +30,9 @@ def from_local(dt: datetime) -> datetime:
 
 def extract(db: Session, text: str, now_utc: datetime) -> dict:
     hospitals = [XHospital(h.id, h.name_en, h.name_bn, h.area, h.lat, h.lon, tuple(h.aliases or ()))
-                 for h in db.scalars(select(Hospital))]
+                 for h in db.scalars(select(Hospital).where(Hospital.is_active.is_(True),
+                                                            Hospital.verification.in_(("imported", "suggested",
+                                                                                       "verified"))))]
     local_now = to_local(now_utc)
     res = RuleExtractor().extract(text, local_now, hospitals)
     errors = validate_fields(res, local_now, hospitals)
@@ -52,7 +54,7 @@ def extract(db: Session, text: str, now_utc: datetime) -> dict:
 
 def create_request(db: Session, *, user: User, blood_group: str, units: int, hospital_id: str, deadline: datetime,
                    urgency: str, contact_phone: str, note: str, source_text: str, language: str,
-                   now: datetime, confirm_not_duplicate: bool = False) -> BloodRequest:
+                   now: datetime, confirm_not_duplicate: bool = False, product_type: str = "whole_blood") -> BloodRequest:
     try:
         group = normalize_group(blood_group)
     except ValueError as e:
@@ -60,8 +62,11 @@ def create_request(db: Session, *, user: User, blood_group: str, units: int, hos
     if not 1 <= units <= 10:
         raise ContributionError("INVALID_UNITS")
     hosp = db.get(Hospital, hospital_id)
-    if hosp is None:
+    if hosp is None or not hosp.is_active or hosp.verification in ("rejected", "merged"):
         raise ContributionError("UNKNOWN_HOSPITAL")
+    from .eligibility import active_products
+    if product_type not in active_products(db):
+        raise ContributionError("UNKNOWN_DONATION_TYPE")
     if deadline < now + timedelta(minutes=30):
         raise ContributionError("DEADLINE_TOO_SOON")
     if deadline > now + timedelta(days=14):
@@ -92,7 +97,7 @@ def create_request(db: Session, *, user: User, blood_group: str, units: int, hos
                        risk_level=trust.risk.value, risk_reasons=trust.reasons,
                        duplicate_of=[d.other_id for d in trust.duplicates],
                        review_state="needs_review" if trust.needs_review else "none",
-                       created_at=now, updated_at=now, next_check_at=now)
+                       created_at=now, updated_at=now, next_check_at=now, product_type=product_type)
     db.add(req)
     db.flush()
     if trust.risk is not Risk.LOW:
@@ -115,8 +120,12 @@ def public_request(r: BloodRequest, viewer_lat: float | None = None, viewer_lon:
         "remaining_units": max(0, r.required_units - r.confirmed_units),
         "open_units": max(0, r.required_units - r.confirmed_units - r.pending_units),
         "verified": r.verified, "note": r.patient_note, "created_at": iso(r.created_at),
+        "product_type": r.product_type, "is_rare": r.is_rare, "restricted": r.visibility == "restricted",
+        "recurring": r.plan_id is not None,
+        "patient_label": (r.plan.patient_alias if r.plan is not None else None) if r.plan_id else None,
         "hospital": {"id": h.id, "name_en": h.name_en, "name_bn": h.name_bn, "area": h.area, "district": h.district,
-                     "lat": h.lat, "lon": h.lon, "verified": h.verified},
+                     "lat": h.lat, "lon": h.lon, "verified": h.verification == "verified",
+                     "verification": h.verification, "coords_approx": h.coords_approx},
     }
     if viewer_lat is not None and viewer_lon is not None:
         d["distance_band"] = distance_band(haversine_km(viewer_lat, viewer_lon, h.lat, h.lon))

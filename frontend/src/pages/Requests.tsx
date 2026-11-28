@@ -49,7 +49,7 @@ interface Extracted {
 export function CreateRequest() {
   const { t, i18n } = useTranslation();
   const lang = i18n.language as Lang;
-  const { me, loading: authLoading } = useAuth();
+  const { me, loading: authLoading, meta } = useAuth();
   const nav = useNavigate();
   const [sp] = useSearchParams();
   const [mode, setMode] = useState<"text" | "form">("text");
@@ -57,7 +57,7 @@ export function CreateRequest() {
   const [ex, setEx] = useState<Extracted | null>(null);
   const [reading, setReading] = useState(false);
   const [f, setF] = useState({
-    blood_group: "", units: 1, hospital_id: sp.get("hospital") ?? "", urgency: "urgent",
+    blood_group: "", units: 1, hospital_id: sp.get("hospital") ?? "", urgency: "urgent", product_type: "whole_blood",
     deadline: dhakaLocalInput(new Date(Date.now() + 6 * 3600e3)), contact_phone: me?.phone ?? "", note: "",
   });
   const [errs, setErrs] = useState<Record<string, string>>({});
@@ -162,6 +162,16 @@ export function CreateRequest() {
               <BloodGroupPicker value={f.blood_group} onChange={(g) => setF({ ...f, blood_group: g })} label={t("bloodGroup")} />
               {errs.blood_group && <p className="mt-1 text-xs font-medium text-bad">{errs.blood_group}</p>}
             </div>
+            {(meta?.products?.length ?? 0) > 1 && (
+              <fieldset>
+                <legend className="mb-2 text-sm font-medium">{t("features:products.label")}</legend>
+                <div className="flex flex-wrap gap-2" role="radiogroup">{meta!.products!.map((p) => (
+                  <button key={p.code} type="button" role="radio" aria-checked={f.product_type === p.code} onClick={() => setF({ ...f, product_type: p.code })}
+                    className={cx("min-h-[44px] rounded-full px-4 text-sm font-medium", f.product_type === p.code ? "bg-ink text-white" : "bg-surface")}>
+                    {lang === "bn" ? p.name_bn : p.name_en}</button>))}
+                </div>
+                {f.product_type === "platelets" && <p className="mt-2 text-xs text-muted">{t("features:products.hintPlatelets")}</p>}
+              </fieldset>)}
             <Field label={t("create.units")} required error={errs.units}>{(id) => (
               <div className="flex items-center gap-3">
                 <Button type="button" variant="light" aria-label="−" onClick={() => setF({ ...f, units: Math.max(1, f.units - 1) })}>−</Button>
@@ -210,6 +220,7 @@ export function RequestDetail() {
   const { t, i18n } = useTranslation();
   const lang = i18n.language as Lang;
   const { data: r, loading, error, reload } = useApi<Detail>(`/api/requests/${id}`);
+  const { meta } = useAuth();
 
   useEffect(() => { if (r?.viewer.alert_id) api.post(`/api/alerts/${r.viewer.alert_id}/viewed`).catch(() => {}); }, [r?.viewer.alert_id]);
   useEffect(() => { const h = setInterval(reload, 30000); return () => clearInterval(h); }, [reload]); // live-ish totals
@@ -231,8 +242,9 @@ export function RequestDetail() {
               <GroupBadge group={r.blood_group} size="lg" />
               <div className="flex-1">
                 <div className="flex flex-wrap gap-2"><UrgencyBadge u={r.urgency} /><Badge tone="dark">{t(`reqStatus.${r.status}`)}</Badge>{r.verified && <Badge tone="teal">✓ {t("detail.verifiedBy")}</Badge>}</div>
-                <h1 className="mt-2 text-2xl font-semibold">{bags(r.required_units, lang)} {r.blood_group}</h1>
-                <p className="text-muted">{hospitalName(r.hospital, lang)}</p>
+                <h1 className="mt-2 text-2xl font-semibold">{bags(r.required_units, lang)} {r.blood_group}{r.product_type && r.product_type !== "whole_blood" ? ` · ${t(`features:products.${r.product_type}`)}` : ""}</h1>
+                <p className="text-muted">{hospitalName(r.hospital, lang)}{r.hospital.verification === "suggested" && <> · <Badge tone="amber">{t("features:dir.unverified")}</Badge></>}</p>
+                {r.recurring && <p className="mt-1 text-sm text-muted">{r.patient_label || t("features:plans.title")} · {t("features:plans.title")}</p>}
               </div>
             </div>
             <dl className="mt-5 grid gap-3 text-sm sm:grid-cols-2">
@@ -243,6 +255,7 @@ export function RequestDetail() {
             {r.note && <p className="mt-4 rounded-card-sm bg-surface p-3 text-sm">{r.note}</p>}
           </Card>
 
+          {(r.is_rare || meta?.rare_groups?.includes(r.blood_group)) && <RareNotice />}
           <Card>
             <h2 className="mb-1 text-lg font-semibold">🩸 {t("detail.progressTitle")}: {bags(p.required, lang)}</h2>
             <p className="mb-4 text-sm font-medium">{progressLine}</p>
@@ -269,6 +282,21 @@ export function RequestDetail() {
         </div>
       </div>
     </Shell>
+  );
+}
+
+function RareNotice() {
+  const { t } = useTranslation();
+  const [copied, setCopied] = useState(false);
+  return (
+    <Card className="border-amber-300 bg-amber-50">
+      <h2 className="font-semibold">{t("features:rare.badge")}</h2>
+      <p className="mt-2 text-sm">{t("features:rare.guide")}</p>
+      <Button variant="outline" className="mt-3" onClick={() => {
+        const url = location.href.split("?")[0];
+        (navigator.share ? navigator.share({ url }) : navigator.clipboard.writeText(url)).then(() => setCopied(true)).catch(() => {});
+      }}>{copied ? t("features:rare.copied") : t("features:rare.share")}</Button>
+    </Card>
   );
 }
 

@@ -173,7 +173,9 @@ class HospitalIn(BaseModel):
 
 @router.post("/hospitals")
 def add_hospital(body: HospitalIn, user: User = Depends(admin_only), db: Session = Depends(get_db)):
-    h = Hospital(**body.model_dump(), source="admin")
+    from ..services.directory import refresh_key
+    h = Hospital(**body.model_dump(), source="admin", verification="verified" if body.verified else "imported")
+    refresh_key(h)
     db.add(h)
     db.flush()
     db.add(AuditLog(actor_id=user.id, action="add_hospital", target=f"hospital:{h.id}"))
@@ -188,6 +190,11 @@ def edit_hospital(hid: str, body: HospitalIn, user: User = Depends(admin_only), 
         raise api_error(404, "NOT_FOUND")
     for k, v in body.model_dump().items():
         setattr(h, k, v)
+    from ..services.directory import refresh_key
+    if h.verification in ("imported", "suggested", "verified"):
+        h.verification = "verified" if h.verified else ("imported" if h.verification == "verified" else h.verification)
+    refresh_key(h)
+    h.updated_at = utcnow()
     db.add(AuditLog(actor_id=user.id, action="edit_hospital", target=f"hospital:{hid}"))
     db.commit()
     return hospital_out(h)

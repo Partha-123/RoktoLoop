@@ -24,6 +24,7 @@ from ..models import BloodRequest, Contribution, DonorAlert, DonorProfile, User,
 from . import policy as pol
 from .contributions import OPEN, ContributionService, lock_request
 from .matching import eligible_candidates
+from . import eligibility as elig
 from .notify import notify
 from .requests import BD_OFFSET
 
@@ -49,8 +50,7 @@ def snapshot(db: Session, req: BloodRequest, now: datetime) -> RequestSnapshot:
 def run_request(db: Session, request_id: str, now: datetime) -> str:
     p = pol.load(db)
     cfg, fat = pol.qdpa_config(p), pol.fatigue_config(p)
-    elig = EligibilityRules(min_interval_days=int(p["eligibility_interval_days"]))
-    svc = ContributionService(db, pol.contribution_policy(p), elig)
+    svc = ContributionService(db, pol.contribution_policy(p), EligibilityRules())
     req = lock_request(db, request_id)
     if req.status not in OPEN:
         req.next_check_at = None
@@ -66,17 +66,40 @@ def run_request(db: Session, request_id: str, now: datetime) -> str:
 
     snap = snapshot(db, req, now)
     h = req.hospital
-    cap = cfg.for_urgency(snap.urgency).radius_cap_km
-    cands, skipped = eligible_candidates(
-        db, lat=h.lat, lon=h.lon, cap_km=cap, blood_group=req.blood_group, urgency=snap.urgency, now=now,
-        exclude_user=req.requester_id, already_alerted=snap.alerted_donor_ids, fatigue=fat, eligibility=elig,
-        local_now=now + BD_OFFSET)
+
+    # Recurring plan: the plan's donor pool is alerted first (rotation order),
+    # then normal QDPA takes over for whatever is still open.
+    if req.plan_id and req.pool_phase_until and now < req.pool_phase_until:
+        return _pool_phase(db, req, snap, p, fat, now)
+
+    prog = p
+    rare_group = req.blood_group in elig.programme(db)["rare_groups"]
+    rare_cfg = pol.rare_config(prog, cfg)
+    use_cfg = rare_cfg if (rare_group or req.is_rare) else cfg
+    cap = use_cfg.for_urgency(snap.urgency).radius_cap_km
+    kw = dict(lat=h.lat, lon=h.lon, blood_group=req.blood_group, urgency=snap.urgency, now=now,
+              exclude_user=req.requester_id, already_alerted=snap.alerted_donor_ids, fatigue=fat,
+              local_now=now + BD_OFFSET, product=req.product_type)
+    cands, skipped = eligible_candidates(db, cap_km=cap, rare=rare_group or req.is_rare, **kw)
+    # Dynamic scarcity: too few eligible donors near this hospital for what is still open.
+    open_now = max(0, req.required_units - req.confirmed_units - req.pending_units)
+    radius_now = snap.current_radius_km or use_cfg.for_urgency(snap.urgency).initial_radius_km
+    in_radius = sum(1 for c in cands if c.distance_km <= radius_now or c.always_in_ring)
+    scarce = (len(cands) < int(prog["scarce_threshold"])) or (open_now > 0 and in_radius < open_now)
+    if (scarce or rare_group) and use_cfg is cfg:  # switch to the rare profile and look again (wider, registry)
+        use_cfg = rare_cfg
+        cap = use_cfg.for_urgency(snap.urgency).radius_cap_km
+        cands, skipped = eligible_candidates(db, cap_km=cap, rare=True, **kw)
+    if (scarce or rare_group) and not req.is_rare:
+        req.is_rare = True
+        notify(db, req.requester_id, "REQUEST_RARE_WIDENING", req.id, group=req.blood_group)
+    cfg = use_cfg
     ranked = rank_candidates(cands, requested_group=req.blood_group, now=now)
     held_until = None
     if skipped.get("FATIGUE_QUIET_HOURS"):
         end_local = quiet_hours_end(now + BD_OFFSET, fat)
         held_until = end_local - BD_OFFSET if end_local else None
-    d = decide(snap, ranked, now, cfg, held_until=held_until)
+    d = decide(snap, ranked, now, cfg, held_until=held_until, scarce=scarce or rare_group)
     req.qdpa_reason = d.reason
 
     if d.action is Action.SEND_WAVE:
@@ -87,9 +110,7 @@ def run_request(db: Session, request_id: str, now: datetime) -> str:
                               reasons=list(r.reasons), sent_at=now))
             prof = db.get(DonorProfile, c.donor_id)
             prof.past_alerts += 1
-            notify(db, c.donor_id, "ALERT_NEW", req.id, group=req.blood_group, hospital=h.name_en,
-                   hospital_bn=h.name_bn or h.name_en, distance=distance_band(c.distance_km),
-                   units=req.required_units - req.confirmed_units - req.pending_units)
+            _alert_notify(db, req, c.donor_id, c.distance_km)
         req.waves_sent, req.last_wave_at, req.current_radius_km = wave, now, d.radius_km
         req.next_check_at = d.next_check_at
         log.info("request %s wave %s: %s donors (radius %.1f km, p̂=%.3f)", req.id, wave, len(d.donors),
@@ -108,6 +129,64 @@ def run_request(db: Session, request_id: str, now: datetime) -> str:
         return "escalated"
     req.next_check_at = None
     return "stop"
+
+
+def _alert_notify(db: Session, req: BloodRequest, donor_id: str, km: float) -> None:
+    h = req.hospital
+    notify(db, donor_id, "ALERT_NEW", req.id, group=req.blood_group, hospital=h.name_en,
+           hospital_bn=h.name_bn or h.name_en, distance=distance_band(km), product=req.product_type,
+           units=req.required_units - req.confirmed_units - req.pending_units)
+
+
+def _pool_phase(db: Session, req: BloodRequest, snap: RequestSnapshot, p: dict, fat, now: datetime) -> str:
+    """Alert eligible pool members of the plan: first the top of the rotation
+    (units x pool_overask), the rest halfway through the pool phase. Cooldown,
+    product opt-in, preferences and fatigue limits apply as for anyone."""
+    from datetime import date as _date
+    from roktoloop_core.pool import PoolDonor, rotation
+    from ..models import DonationRecord, PoolMember
+    members = db.scalars(select(PoolMember).where(PoolMember.plan_id == req.plan_id,
+                                                  PoolMember.status == "active")).all()
+    active = {m.donor_id for m in members if not (m.paused_until and m.paused_until > now)}
+    h = req.hospital
+    cands, skipped = eligible_candidates(
+        db, lat=h.lat, lon=h.lon, cap_km=0, blood_group=req.blood_group, urgency=snap.urgency, now=now,
+        exclude_user=req.requester_id, already_alerted=snap.alerted_donor_ids, fatigue=fat,
+        local_now=now + BD_OFFSET, product=req.product_type, only_donors=active)
+    ok_ids = {c.donor_id: c for c in cands}
+    stats = {m.donor_id: m for m in members}
+    last = dict(db.execute(select(DonationRecord.donor_id, func.max(DonationRecord.donated_at)).where(
+        DonationRecord.donor_id.in_(list(ok_ids)), DonationRecord.verification.in_(("verified", "pending",
+                                                                                     "self_reported")))
+        .group_by(DonationRecord.donor_id)).all()) if ok_ids else {}
+    plan_done = dict(db.execute(select(DonationRecord.donor_id, func.count()).where(
+        DonationRecord.plan_id == req.plan_id, DonationRecord.verification == "verified")
+        .group_by(DonationRecord.donor_id)).all()) if ok_ids else {}
+    due: _date = (req.deadline + BD_OFFSET).date()
+    order = rotation([PoolDonor(i, None, (last[i] + BD_OFFSET).date() if last.get(i) else None,
+                                stats[i].alerted, plan_done.get(i, 0)) for i in ok_ids], due)
+    open_now = max(0, req.required_units - req.confirmed_units - req.pending_units)
+    first = req.waves_sent == 0
+    take = order[: max(1, open_now * int(p["pool_overask"]))] if first else order
+    if open_now == 0:
+        take = []
+    wave = req.waves_sent + 1
+    for pdn, reasons in take:
+        c = ok_ids[pdn.donor_id]
+        db.add(DonorAlert(request_id=req.id, donor_id=c.donor_id, wave=wave, distance_km=c.distance_km,
+                          reasons=["PLAN_POOL", *reasons], sent_at=now))
+        stats[c.donor_id].alerted += 1
+        prof = db.get(DonorProfile, c.donor_id)
+        prof.past_alerts += 1
+        _alert_notify(db, req, c.donor_id, c.distance_km)
+    if take:
+        req.waves_sent, req.last_wave_at = wave, now
+    half = req.created_at + (req.pool_phase_until - req.created_at) / 2
+    req.next_check_at = half if (first and now < half) else req.pool_phase_until
+    req.qdpa_reason = "POOL_PHASE" if take or first else "POOL_PHASE_WAITING"
+    if skipped.get("COOLDOWN"):
+        log.info("request %s: %s pool donors skipped (cooldown)", req.id, skipped["COOLDOWN"])
+    return f"pool:{len(take)}"
 
 
 def run_due(session_factory, now: datetime | None = None, limit: int = 25) -> list[tuple[str, str]]:

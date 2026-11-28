@@ -33,6 +33,8 @@ class Settings:
     frontend_origin: str = os.environ.get("FRONTEND_ORIGIN", "http://localhost:5173")
     # Shared secret between the website's /api proxy and the API (see deploy/). Empty = no trusted proxy.
     proxy_secret: str = os.environ.get("PROXY_SECRET", "")
+    # Optional: lets a free external cron call POST /api/internal/scheduler. Empty = endpoint disabled.
+    cron_secret: str = os.environ.get("CRON_SECRET", "")
     demo_mode: bool = _bool("DEMO_MODE", True)
     worker_enabled: bool = _bool("WORKER_ENABLED", True)
     worker_interval: float = float(os.environ.get("WORKER_INTERVAL_SECONDS", "15"))

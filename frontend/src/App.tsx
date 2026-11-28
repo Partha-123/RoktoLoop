@@ -5,7 +5,9 @@ import { About, Contact, DonateInfo, Faq, Home, HowItWorks, Legal, NotFound } fr
 import { CreateRequest, RequestDetail, RequestsList } from "./pages/Requests";
 import { FindDonors, HospitalDetail, Hospitals } from "./pages/Places";
 import { Dashboard, DonorProfile, Forgot, Login, Notifications, Register, Reset, Settings } from "./pages/Account";
-import { AdminAudit, AdminFulfilment, AdminHospitals, AdminLayout, AdminOverview, AdminPolicy, AdminRequests, AdminUsers } from "./pages/admin/Admin";
+import { AdminAudit, AdminFulfilment, AdminLayout, AdminOverview, AdminPolicy, AdminRequests, AdminUsers } from "./pages/admin/Admin";
+import { AdminDirectory, AdminDonations, AdminPlans, AdminRules } from "./pages/admin/AdminExtra";
+import { JoinPool, MyDonations, PlanDetail, Plans, PublicProfile } from "./pages/Features";
 
 export default function App() {
   return (
@@ -33,13 +35,21 @@ export default function App() {
         <Route path="donor/profile" element={<RequireAuth><DonorProfile /></RequireAuth>} />
         <Route path="notifications" element={<RequireAuth><Notifications /></RequireAuth>} />
         <Route path="settings" element={<RequireAuth><Settings /></RequireAuth>} />
+        <Route path="donor/donations" element={<RequireAuth><MyDonations /></RequireAuth>} />
+        <Route path="donors/:id" element={<PublicProfile />} />
+        <Route path="plans" element={<RequireAuth><Plans /></RequireAuth>} />
+        <Route path="plans/:id" element={<RequireAuth><PlanDetail /></RequireAuth>} />
+        <Route path="join/:code" element={<JoinPool />} />
         <Route path="admin" element={<RequireAuth roles={["admin", "volunteer"]}><AdminLayout /></RequireAuth>}>
           <Route index element={<AdminOverview />} />
           <Route path="requests" element={<AdminRequests />} />
           <Route path="requests/:id" element={<AdminFulfilment />} />
           <Route path="policy" element={<AdminPolicy />} />
           <Route path="users" element={<RequireAuth roles={["admin"]}><AdminUsers /></RequireAuth>} />
-          <Route path="hospitals" element={<RequireAuth roles={["admin"]}><AdminHospitals /></RequireAuth>} />
+          <Route path="hospitals" element={<RequireAuth roles={["admin"]}><AdminDirectory /></RequireAuth>} />
+          <Route path="donations" element={<RequireAuth roles={["admin"]}><AdminDonations /></RequireAuth>} />
+          <Route path="rules" element={<AdminRules />} />
+          <Route path="plans" element={<AdminPlans />} />
           <Route path="audit" element={<RequireAuth roles={["admin"]}><AdminAudit /></RequireAuth>} />
         </Route>
         <Route path="*" element={<NotFound />} />

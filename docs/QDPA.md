@@ -33,13 +33,22 @@ Waves come faster as the deadline gets closer. Each urgency has its own `T_min`/
 
 ## Who is eligible to be in a wave (before QDPA sees them)
 
-* compatible blood group (`blood.compatible_donor_groups`)
-* past the donation interval (`blood.check_eligibility`, 120 days by default, configurable)
+* compatible blood group for the requested **donation type** (whole blood: red-cell table; platelets: same group by default)
+* opted in to that donation type, and **outside every waiting period** for it (`cooldown_rules` over the donor's `donation_records`, see [COOLDOWNS.md](COOLDOWNS.md)). Donors in a waiting period are removed *before* QDPA counts candidates, so wave sizes and "donors left" use the filtered pool. The same check runs again when each alert is sent.
+* registry donors marked "emergency only" are skipped unless the request is critical
 * within the urgency's radius cap (indexed lat/lon bounding box, then exact haversine distance; PostGIS is not required)
 * allowed by fatigue rules (`fatigue.can_alert`): opt-out, pause, quiet hours (critical only with the donor's consent), 2 per 24 h, 6 per 30 days, 2 h minimum gap; donors may set lower limits
 * ordered by `ordering.rank_candidates`: estimated arrival time first, exact group before universal O−, verified and responsive donors slightly earlier, recently alerted donors later
 
 Declining a request never lowers a donor's rank.
+
+## Rare groups, scarcity and recurring plans (added 29 Nov 2026)
+
+* **Rare or scarce requests** use the `rare_group` profile: a wider first ring, a higher cap and bigger waves. `decide(..., scarce=True)` jumps straight to the cap instead of stepping (reason `SCARCE_WIDENING`). A request is scarce when eligible donors within the cap are fewer than `scarce_threshold`, or donors in the current ring are fewer than the open bags.
+* **Rare-registry donors** within their own travel radius count as inside every ring (`always_in_ring`). Verified ones rank first; unverified rare claims rank lower.
+* **Recurring-plan cycles** first run a *pool phase* (reason `POOL_PHASE`): only the plan's pool, in rotation order. After it, normal QDPA runs for the bags still open.
+
+Details: [RARE-AND-RECURRING.md](RARE-AND-RECURRING.md).
 
 ## Configuration (`QDPAConfig`)
 

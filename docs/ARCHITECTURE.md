@@ -18,7 +18,7 @@ flowchart LR
 
 | Layer | Folder | What lives there | Rule |
 | --- | --- | --- | --- |
-| Domain core | `backend/roktoloop_core/` | Blood compatibility, eligibility, distance and privacy snapping, fatigue rules, AI-2 ranking, **QDPA**, multi-donor contribution rules, AI-1 extraction, AI-3 duplicate/risk rules, bilingual message text | No web framework and no database. Pure functions, unit tested, reused by the simulator |
+| Domain core | `backend/roktoloop_core/` | Blood compatibility, eligibility, distance and privacy snapping, fatigue rules, AI-2 ranking, **QDPA**, multi-donor contribution rules, AI-1 extraction, AI-3 duplicate/risk rules, bilingual message text; `cooldown.py` (waiting periods), `badges.py` (badge rules, generated badge look), `pool.py` (recurring cycles, pool size, rotation), `hospitals.py` (Bangla/English search keys, duplicate detection, classification) | No web framework and no database. Pure functions, unit tested, reused by the simulator |
 | Application | `backend/app/` | FastAPI routers, SQLAlchemy models, services that load data, call the core and save results, the background worker | All validation and permission checks happen here, server side |
 | Database | `backend/alembic/` | Versioned schema migrations | Constraints in the database too (no over-commit, one active pledge per donor per request) |
 | Frontend | `frontend/src/` | Pages, components, i18n (`bn`, `en`), API client | No business rules. Shows what the API returns |
@@ -30,7 +30,10 @@ One asyncio task inside the API process wakes every `WORKER_INTERVAL_SECONDS` (1
 
 1. runs QDPA for every request whose `next_check_at` is due (send a wave, wait, escalate or stop);
 2. expires pledges that were never confirmed and requests past their deadline;
-3. delivers queued notifications (outbox pattern: the notification row is written in the same transaction as the change that caused it).
+3. every 5 minutes: generates due recurring-plan cycles and sends opt-in "you can donate again" reminders (`services/recurring.run_scheduler`, idempotent; can also be triggered by a free cron via `POST /api/internal/scheduler`);
+4. delivers queued notifications (outbox pattern: the notification row is written in the same transaction as the change that caused it), re-checking waiting periods for alerts just before sending.
+
+Services added on 29 Nov 2026: `directory.py` (hospital search, suggestions, merge, coverage), `eligibility.py` (types, cooldown rules, per-donor status), `donations.py` (donation records, verification, badges), `registry.py` (aggregate registry statistics), `recurring.py` (plans, pools, scheduler).
 
 Each request is processed in its own transaction, so one failure never blocks the others. If the process sleeps (free hosting), overdue checks run as soon as it wakes. See [DEPLOYMENT.md](DEPLOYMENT.md) for how the plan keeps it awake.
 

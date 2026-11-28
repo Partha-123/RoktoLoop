@@ -4,7 +4,8 @@ import { api, ApiError } from "./api";
 import type { Lang, Me } from "./types";
 import { rememberLang } from "../i18n";
 
-interface Meta { demo_mode: boolean; vapid_public_key: string | null; max_units_per_contribution: number; push_enabled: boolean; email_enabled: boolean }
+interface Meta { demo_mode: boolean; vapid_public_key: string | null; max_units_per_contribution: number; push_enabled: boolean; email_enabled: boolean;
+  rare_groups?: string[]; products?: { code: string; name_en: string; name_bn: string }[] }
 interface AuthCtx {
   me: Me | null; loading: boolean; meta: Meta | null;
   refresh: () => Promise<void>; logout: () => Promise<void>; setLang: (l: Lang) => Promise<void>;

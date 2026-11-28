@@ -38,5 +38,8 @@
   "LIKELY_DUPLICATE": "Looks like a repeat of an open request",
   "INVALID_BLOOD_GROUP": "Please choose one blood group.",
   "INVALID_UNITS": "Units must be between 1 and 10.",
-  "UNKNOWN_HOSPITAL": "Please pick the hospital from the list."
+  "UNKNOWN_HOSPITAL": "Please pick the hospital from the list.",
+  "SCARCE_WIDENING": "Few eligible donors nearby: search widened to the full radius",
+  "POOL_PHASE": "Asking the patient's own donor group first",
+  "POOL_PHASE_WAITING": "Waiting for the donor group to answer"
 }

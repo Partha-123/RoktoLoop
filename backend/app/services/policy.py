@@ -26,6 +26,12 @@ NUMERIC_LIMITS = {
     "fatigue_max_alerts_24h": (1, 10), "fatigue_max_alerts_30d": (1, 60), "fatigue_min_gap_minutes": (0, 1440),
     "max_units_per_contribution": (1, 4), "pending_hold_minutes": (15, 720),
     "eligibility_interval_days": (56, 365),
+    # Rare / scarce groups ("rare_group" profile)
+    "rare_initial_radius_km": (1, 100), "rare_radius_cap_km": (5, 300), "rare_wave_multiplier": (1.0, 5.0),
+    "scarce_threshold": (0, 100), "registry_min_aggregate": (3, 50),
+    # Recurring-patient plans
+    "pool_first_hours": (1, 120), "pool_overask": (1, 5), "plan_fallback_hours": (6, 240),
+    "plan_max_active_per_requester": (1, 10),
 }
 for u in ("normal", "urgent", "critical"):
     NUMERIC_LIMITS |= {f"{u}_initial_radius_km": (0.5, 50), f"{u}_radius_step_km": (0.5, 20),
@@ -44,7 +50,11 @@ def defaults() -> dict:
            "fatigue_min_gap_minutes": f.min_gap_minutes,
            "max_units_per_contribution": c.max_units_per_contribution,
            "pending_hold_minutes": int(c.pending_hold.total_seconds() // 60),
-           "eligibility_interval_days": 120}
+           "eligibility_interval_days": 120,
+           "rare_initial_radius_km": 10, "rare_radius_cap_km": 40, "rare_wave_multiplier": 2.0,
+           "scarce_threshold": 5, "registry_min_aggregate": 5,
+           "pool_first_hours": 24, "pool_overask": 2, "plan_fallback_hours": 48,
+           "plan_max_active_per_requester": 3}
     for u, up in q.by_urgency.items():
         for k, v in asdict(up).items():
             out[f"{u.value}_{k}"] = v
@@ -99,3 +109,15 @@ def fatigue_config(p: dict) -> FatigueConfig:
 def contribution_policy(p: dict) -> ContributionPolicy:
     return ContributionPolicy(max_units_per_contribution=int(p["max_units_per_contribution"]),
                               pending_hold=timedelta(minutes=p["pending_hold_minutes"]))
+
+
+def rare_config(p: dict, base: QDPAConfig) -> QDPAConfig:
+    """The 'rare_group' profile: a wider first ring, a higher cap and bigger
+    waves. Used for rare groups and whenever eligible donors are scarce."""
+    by = {}
+    for u, up in base.by_urgency.items():
+        by[u] = replace(up, initial_radius_km=max(up.initial_radius_km, p["rare_initial_radius_km"]),
+                        radius_cap_km=max(up.radius_cap_km, p["rare_radius_cap_km"]),
+                        radius_step_km=max(up.radius_step_km, (p["rare_radius_cap_km"] - p["rare_initial_radius_km"]) / 3))
+    m = float(p["rare_wave_multiplier"])
+    return replace(base, by_urgency=by, margin=base.margin * m, max_wave_size=int(round(base.max_wave_size * m)))

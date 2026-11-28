@@ -55,6 +55,10 @@ class Candidate:
     verified: bool = False
     past_alerts: int = 0
     past_positive: int = 0
+    registry: bool = False          # in the rare donor registry (opted in)
+    group_verified: bool = True     # blood group confirmed by a verified donation or an admin
+    pool: bool = False              # in this recurring plan's donor pool
+    always_in_ring: bool = False    # registry donor within their own travel radius: reachable at any ring
 
 
 @dataclass(frozen=True)

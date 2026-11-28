@@ -7,6 +7,7 @@ import { useApi } from "../lib/useApi";
 import { bags, dateOnly, dateTime, hospitalName, num } from "../lib/format";
 import type { Funnel, Lang, Progress, RequestT } from "../lib/types";
 import { LangSwitch } from "../components/Layout";
+import { Achievements, EligibilityPanel, PoolsCard, RegistryCard } from "./Features";
 import {
   BagProgress, Badge, BloodGroupPicker, Button, Card, Dialog, Empty, ErrorBox, errorText, Field, GroupBadge, Input,
   LinkButton, Loading, LogoMark, Notice, PageHeader, Select, Shell, Toggle,
@@ -179,6 +180,14 @@ export function Dashboard() {
       )}
 
       <div className="grid gap-6 lg:grid-cols-2">
+        {p && <EligibilityPanel />}
+        {p && <RegistryCard />}
+        {p && <Achievements />}
+        {p && <PoolsCard />}
+        <Card className="flex flex-wrap items-center justify-between gap-3 lg:col-span-2">
+          <div><h2 className="font-semibold">{t("features:plans.title")}</h2><p className="text-sm text-muted">{t("features:plans.lead")}</p></div>
+          <LinkButton to="/plans" variant="outline">{t("features:plans.mine")}</LinkButton>
+        </Card>
         {me?.is_donor && (
           <Card>
             <h2 className="mb-4 text-lg font-semibold">{t("dash.alertsTitle")}</h2>

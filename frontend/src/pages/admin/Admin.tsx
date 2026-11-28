@@ -12,8 +12,9 @@ export function AdminLayout() {
   const { t } = useTranslation();
   const { me } = useAuth();
   const tabs: [string, string][] = [["/admin", "admin.overview"], ["/admin/requests", "admin.requests"]];
-  if (me?.role === "admin") tabs.push(["/admin/users", "admin.users"], ["/admin/hospitals", "admin.hospitals"], ["/admin/policy", "admin.policy"], ["/admin/audit", "admin.audit"]);
-  else tabs.push(["/admin/policy", "admin.policy"]);
+  if (me?.role === "admin") tabs.push(["/admin/users", "admin.users"], ["/admin/hospitals", "features:admin.directory"], ["/admin/donations", "features:admin.donations"],
+    ["/admin/rules", "features:admin.rules"], ["/admin/plans", "features:admin.plans"], ["/admin/policy", "admin.policy"], ["/admin/audit", "admin.audit"]);
+  else tabs.push(["/admin/rules", "features:admin.rules"], ["/admin/plans", "features:admin.plans"], ["/admin/policy", "admin.policy"]);
   return (
     <Shell className="py-8">
       <PageHeader title={t("admin.title")} />

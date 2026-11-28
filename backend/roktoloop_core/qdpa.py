@@ -103,6 +103,7 @@ def decide(
     now: datetime,
     cfg: QDPAConfig = QDPAConfig(),
     held_until: datetime | None = None,
+    scarce: bool = False,
 ) -> Decision:
     """`ranked` = all fatigue-checked candidates within the urgency's radius cap,
     already ordered (best first). Already-alerted donors are skipped here.
@@ -110,7 +111,11 @@ def decide(
     `held_until`: when some compatible donors were held back only for a temporary
     reason (quiet hours), the time they become alertable again. If nobody else
     can be alerted, QDPA waits until then instead of escalating, provided that
-    is before the deadline."""
+    is before the deadline.
+
+    `scarce`: fewer eligible donors around than bags still needed (or a rare
+    group). The radius then jumps straight to the cap instead of growing step
+    by step, so the few suitable donors further away are reached sooner."""
     # 1. Terminal / deadline / quota checks
     if snap.status in TERMINAL_STATUSES:
         return Decision(Action.STOP, reason="REQUEST_CLOSED")
@@ -147,10 +152,14 @@ def decide(
         return _exhausted(snap, radius, p_hat, "MAX_WAVES_REACHED")
 
     # 4. Expand radius until the ring holds enough fresh candidates (or hits the cap).
-    in_ring = [r for r in fresh if r.candidate.distance_km <= radius]
+    def ring(rad: float) -> list[RankedCandidate]:
+        return [r for r in fresh if r.candidate.distance_km <= rad or r.candidate.always_in_ring]
+
+    in_ring = ring(radius)
+    start_radius = radius
     while len(in_ring) < n and radius < up.radius_cap_km:
-        radius = min(up.radius_cap_km, radius + up.radius_step_km)
-        in_ring = [r for r in fresh if r.candidate.distance_km <= radius]
+        radius = up.radius_cap_km if scarce else min(up.radius_cap_km, radius + up.radius_step_km)
+        in_ring = ring(radius)
 
     chosen = tuple(in_ring[:n])
     if not chosen:
@@ -166,7 +175,8 @@ def decide(
         next_check_at=now + interval,
         estimated_confirm_rate=p_hat,
         target_wave_size=n,
-        reason="WAVE" if len(chosen) == n else "WAVE_PARTIAL_POOL",
+        reason=("SCARCE_WIDENING" if scarce and radius > start_radius
+                else "WAVE" if len(chosen) == n else "WAVE_PARTIAL_POOL"),
     )
 
 

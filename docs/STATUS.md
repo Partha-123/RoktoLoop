@@ -1,19 +1,19 @@
 # Build status
 
-Updated 28 Nov 2026, end of Day 3 of [PLAN-3-DAYS.md](PLAN-3-DAYS.md). Each item is **Done (tested)**, **Done (manually checked)**, **Partial**, or **Not started**. Nothing is deployed.
+Updated 29 Nov 2026 (after the hospital directory, badges, cooldowns, rare-group and recurring-plan features). Each item is **Done (tested)**, **Done (manually checked)**, **Partial**, or **Not started**. Nothing is deployed.
 
 ## Test results (actually run, 28 Nov 2026 13:00)
 
 | Suite | Command | Result |
 | --- | --- | --- |
-| Backend on SQLite | `cd backend && python -m pytest -q` | **106 passed** |
-| Same backend suite on PostgreSQL 18 | `TEST_DATABASE_URL=postgresql+psycopg:///roktoloop_test python -m pytest -q` | **106 passed** |
+| Backend on SQLite | `cd backend && python -m pytest -q` | **149 passed** |
+| Same backend suite on PostgreSQL 18 | `TEST_DATABASE_URL=postgresql+psycopg:///roktoloop_test python -m pytest -q` | **149 passed** |
 | Migrations match models | `alembic check` | no drift |
 | Frontend type check | `cd frontend && npx tsc -b` | passes |
-| Frontend unit tests | `cd frontend && npx vitest run` | **16 passed** |
+| Frontend unit tests | `cd frontend && npx vitest run` | **22 passed** |
 | Production build | `cd frontend && npx vite build` | builds |
 
-Log: `logs/final-tests.log`. Details: [TESTING.md](TESTING.md).
+Log: `logs/final-tests-2026-11-29.log`. Details: [TESTING.md](TESTING.md).
 
 ## Done
 
@@ -62,11 +62,22 @@ Log: `logs/final-tests.log`. Details: [TESTING.md](TESTING.md).
 6. **Docs:** ARCHITECTURE, API (50 endpoints, generated from the app), AI, NOTIFICATIONS, TESTING, DEPLOYMENT; QDPA doc corrected to match the code; 7 screenshots.
 7. **Git:** repository initialised with `.env`, databases, logs and old zip copies excluded; secret scan before commit.
 
+## Done on 29 Nov 2026 (feature request: directory, badges, cooldowns, rare groups, recurring plans)
+
+1. **Nationwide hospital directory**: 2,957 facilities from OpenStreetMap in all 64 districts, de-duplicated, with source and licence on every row; Bangla/English search, filters, near-me, recently used; "my hospital is not listed" with admin review and merge. [HOSPITALS.md](HOSPITALS.md)
+2. **Badges** from verified donations only, hospital badges with counts, milestone badges, public profile with privacy choices. [BADGES.md](BADGES.md)
+3. **Donation types and waiting periods**: whole blood and platelets, admin-editable rules, no alerts during a waiting period (checked at matching and again at sending), direct-link pledges blocked. [COOLDOWNS.md](COOLDOWNS.md)
+4. **Rare groups and the rare donor registry**: rare profile in QDPA, scarcity detection, consent-based registry with aggregate-only statistics. [RARE-AND-RECURRING.md](RARE-AND-RECURRING.md)
+5. **Recurring-patient plans**: idempotent scheduler, donor pool first, rotation, pool-size warning, fallback to QDPA for the remaining bags. [RARE-AND-RECURRING.md](RARE-AND-RECURRING.md)
+6. Migration `b8f0f8e4fbba`, non-destructive with backfill. [DATABASE.md](DATABASE.md)
+
 ## Partial / not started
 
 | Item | State |
 | --- | --- |
 | Web push in a real browser | Server side proven by test; not tried in a real browser because the built-in test browser blocks notifications. **Try it once in Chrome**: donor profile → "Turn on alerts" |
+| Shareable badge image card | Not built (optional); profile link sharing instead |
+| Default waiting periods, rare-group list, plan limits | Defaults only; need the supervisor's decision |
 | PostGIS | Not used. Matching uses an indexed lat/lon bounding box + exact haversine, which is fine at city scale. PostGIS is an optional later upgrade |
 | Email | Provider not configured; notifications stay in-app (and web push) until SMTP is set |
 | SMS | Not included (no free provider) |
@@ -77,7 +88,7 @@ Log: `logs/final-tests.log`. Details: [TESTING.md](TESTING.md).
 ## Known limitations
 
 * "2 bags" from one donor means the donor plus one companion. Only the account holder is checked; the companion is screened at the hospital.
-* Defaults to confirm with the supervisor: 120-day interval, 5 km start radius, quiet hours 23:00–07:00, alert caps.
+* Defaults to confirm with the supervisor: waiting periods (whole blood 90, platelets 14, cross-type 90/28 days), rare-group list (A−, B−, AB−, O−), plan interval limits (7–180 days), 5 km start radius, quiet hours 23:00–07:00, alert caps.
 * AI-1 is rule-based. Unusual wording can be missed, so the form always shows the extracted fields for the user to check.
 * ETA uses assumed speeds, not live traffic.
 * OSM hospital names can be duplicated or untidy (e.g. three "Dhaka Medical" entries). Admins can verify and clean them.

@@ -63,7 +63,12 @@ Tests never read real provider keys from `backend/.env`.
 | [docs/CONTRIBUTIONS.md](docs/CONTRIBUTIONS.md) | Several donors filling one request |
 | [docs/AI.md](docs/AI.md) | AI-1, AI-2, AI-3 and their limits |
 | [docs/NOTIFICATIONS.md](docs/NOTIFICATIONS.md) | Channels, events, donor fatigue protection |
-| [docs/API.md](docs/API.md) | All 50 endpoints |
+| [docs/HOSPITALS.md](docs/HOSPITALS.md) | Nationwide hospital directory: sources, licence, import, coverage |
+| [docs/BADGES.md](docs/BADGES.md) | Verified donations, badges, public donor profile, logo policy |
+| [docs/COOLDOWNS.md](docs/COOLDOWNS.md) | Donation types, waiting periods, no alerts during cooldown |
+| [docs/RARE-AND-RECURRING.md](docs/RARE-AND-RECURRING.md) | Rare groups, rare donor registry, recurring-patient plans, scheduler |
+| [docs/DATABASE.md](docs/DATABASE.md) | Schema changes and the non-destructive migration |
+| [docs/API.md](docs/API.md) | All 97 endpoints (generated from the code) |
 | [docs/TESTING.md](docs/TESTING.md) | How to run the tests and what they cover |
 | [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) | Free hosting plan and steps (waiting for approval) |
 | [simulation/RESULTS.md](simulation/RESULTS.md) | Experiment 1 results |

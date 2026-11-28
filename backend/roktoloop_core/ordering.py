@@ -19,6 +19,8 @@ class OrderingWeights:
     response_history_bonus: float = 20.0  # scaled by smoothed positive rate
     recently_alerted_penalty: float = 15.0  # fairness: spread load
     recent_window_hours: float = 72.0
+    registry_bonus: float = 15.0        # rare-donor registry members, only if group verified
+    unverified_rare_penalty: float = 10.0  # rare-group claim not yet backed by a donation or admin check
 
 
 def _smoothed_positive_rate(c: Candidate, prior: float = 0.1, weight: float = 5.0) -> float:
@@ -43,6 +45,14 @@ def rank_candidates(
         if c.verified:
             score -= weights.verified_bonus
             reasons.append("VERIFIED_DONOR")
+        if c.registry and c.group_verified:
+            score -= weights.registry_bonus
+            reasons.append("RARE_REGISTRY")
+        elif c.registry:
+            score += weights.unverified_rare_penalty
+            reasons.append("RARE_GROUP_UNVERIFIED")
+        if c.pool:
+            reasons.append("PLAN_POOL")
         rate = _smoothed_positive_rate(c)
         if c.past_alerts >= 3 and rate > 0.2:
             reasons.append("RESPONDS_OFTEN")

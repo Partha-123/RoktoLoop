@@ -2,6 +2,8 @@ import bn from "../i18n/bn/common.json";
 import en from "../i18n/en/common.json";
 import bnC from "../i18n/bn/contribution.json";
 import enC from "../i18n/en/contribution.json";
+import bnF from "../i18n/bn/features.json";
+import enF from "../i18n/en/features.json";
 import qdpaSrc from "../../../backend/roktoloop_core/qdpa.py?raw";
 import enR from "../i18n/en/reasons.json";
 import bnR from "../i18n/bn/reasons.json";
@@ -14,12 +16,12 @@ const vars = (s: string) => (s.match(/{{\w+}}/g) ?? []).sort().join(",");
 
 describe("translations", () => {
   it("bn and en have the same keys and placeholders", () => {
-    for (const [a, b] of [[en, bn], [enC, bnC]] as const) {
+    for (const [a, b] of [[en, bn], [enC, bnC], [enF, bnF]] as const) {
       expect(keys(b)).toEqual(keys(a));
       for (const k of keys(a)) expect(vars(get(b, k))).toBe(vars(get(a, k)));
     }
   });
-  it("no empty strings", () => { for (const k of keys(bn)) expect(get(bn, k).trim().length).toBeGreaterThan(0); });
+  it("no empty strings", () => { for (const o of [bn, bnF]) for (const k of keys(o)) expect(get(o, k).trim().length).toBeGreaterThan(0); });
 });
 
 describe("format", () => {

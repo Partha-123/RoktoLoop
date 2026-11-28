@@ -3,12 +3,13 @@ import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { api, ApiError } from "../lib/api";
 import { useAuth } from "../lib/auth";
-import { bags, num } from "../lib/format";
+import { bags, dateOnly, num } from "../lib/format";
 import type { Lang, Progress } from "../lib/types";
 import { Badge, Button, Card, cx, Dialog, ErrorBox, Notice } from "./ui";
 
 export interface Viewer {
   is_requester: boolean; can_contribute: boolean; reason: string | null; can_verify: boolean; alert_id: string | null;
+  next_eligible?: string | null; days_left?: number;
   contribution: { id: string; units: number; status: string; actions: string[] } | null;
 }
 
@@ -94,9 +95,13 @@ export default function ContributionPanel({ requestId, progress, viewer, onChang
         <h2 className="mb-3 text-lg font-semibold">{t("detail.help")}</h2>
         {header}
         <p className="mt-4 text-sm text-muted">
-          {progress.status === "fulfilled" ? tc("fulfilled") : t(`detail.reason.${reason}`, { defaultValue: t("common.error") })}
+          {progress.status === "fulfilled" ? tc("fulfilled")
+            : reason === "CONTRIB_DONOR_IN_COOLDOWN" && viewer.next_eligible
+              ? t("features:reason.CONTRIB_DONOR_IN_COOLDOWN", { date: dateOnly(`${viewer.next_eligible}T06:00:00Z`, i18n.language as "bn" | "en") })
+              : t(`detail.reason.${reason}`, { defaultValue: t("common.error") })}
         </p>
         {!me && <Link className="mt-3 inline-block font-medium text-brand-700 underline" to={`/login?next=/requests/${requestId}`}>{t("nav.login")}</Link>}
+        {me && (reason === "CONTRIB_PRODUCT_NOT_OPTED_IN" || reason === "CONTRIB_DONOR_IN_COOLDOWN") && <Link className="mt-3 inline-block font-medium text-brand-700 underline" to="/dashboard">{t("features:elig.title")}</Link>}
         {me && reason === "CONTRIB_NO_DONOR_PROFILE" && <Link className="mt-3 inline-block font-medium text-brand-700 underline" to="/donor/profile">{t("dash.becomeDonor")}</Link>}
       </Card>
     );

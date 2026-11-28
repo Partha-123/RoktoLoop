@@ -16,7 +16,7 @@ from roktoloop_core.contributions import ContributionError
 
 from .config import settings
 from .db import SessionLocal, init_db
-from .routers import admin, auth, donors, notifications, public, requests
+from .routers import admin, admin_extra, auth, donors, me, notifications, plans, public, requests
 from .services.alerting import run_due
 from .services.notify import dispatch_pending
 
@@ -29,6 +29,11 @@ STATUS_FOR = {
     "CONTRIB_UNITS_NOT_INTEGER": 422, "CONTRIB_UNITS_TOO_LOW": 422, "CONTRIB_UNITS_ABOVE_DONOR_MAX": 422,
     "INVALID_BLOOD_GROUP": 422, "INVALID_UNITS": 422, "UNKNOWN_HOSPITAL": 422, "DEADLINE_TOO_SOON": 422,
     "DEADLINE_TOO_FAR": 422, "INVALID_URGENCY": 422, "INVALID_PHONE": 422,
+    "PLAN_NOT_FOUND": 404, "POOL_NOT_MEMBER": 404, "CANNOT_VERIFY_OWN_DONATION": 403,
+    "UNKNOWN_DONATION_TYPE": 422, "PLAN_INTERVAL_OUT_OF_RANGE": 422, "PLAN_LEAD_OUT_OF_RANGE": 422,
+    "PLAN_START_OUT_OF_RANGE": 422, "PLAN_END_BEFORE_START": 422, "DONATION_DATE_IN_FUTURE": 422,
+    "DONATION_DATE_TOO_OLD": 422, "HOSPITAL_NAME_TOO_SHORT": 422, "UNKNOWN_DISTRICT": 422,
+    "LOCATION_REQUIRED": 422, "INVALID_ACTION": 422, "SELF_REPORTED_CANNOT_EARN_BADGES": 422,
 }
 
 
@@ -37,6 +42,7 @@ async def worker_loop(stop: asyncio.Event) -> None:
     while not stop.is_set():
         try:
             await asyncio.to_thread(run_due, SessionLocal)
+            await asyncio.to_thread(_scheduler)
             await asyncio.to_thread(_dispatch)
         except Exception:
             log.exception("worker tick failed")
@@ -44,6 +50,27 @@ async def worker_loop(stop: asyncio.Event) -> None:
             await asyncio.wait_for(stop.wait(), timeout=settings.worker_interval)
         except asyncio.TimeoutError:
             pass
+
+
+_last_schedule = [0.0]
+
+
+def _scheduler() -> None:
+    """Recurring-plan cycles + eligibility reminders, at most every 5 minutes.
+    The same job can be triggered by a free cron service (POST /api/internal/scheduler)."""
+    import time
+    if time.monotonic() - _last_schedule[0] < 300:
+        return
+    _last_schedule[0] = time.monotonic()
+    from .services.recurring import run_scheduler, wake_paused
+    from .models import utcnow
+    run_scheduler(SessionLocal, utcnow())
+    db = SessionLocal()
+    try:
+        wake_paused(db, utcnow())
+        db.commit()
+    finally:
+        db.close()
 
 
 def _dispatch() -> None:
@@ -104,7 +131,8 @@ async def unhandled(_: Request, e: Exception):
     return JSONResponse(status_code=500, content={"detail": {"code": "SERVER_ERROR"}})  # no internals leaked
 
 
-for r in (public.router, auth.router, donors.router, requests.router, notifications.router, admin.router):
+for r in (public.router, auth.router, donors.router, me.router, requests.router, plans.router, notifications.router,
+          admin.router, admin_extra.router):
     app.include_router(r)
 
 # Production: serve the built React app from the same origin (one free web service).

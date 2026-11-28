@@ -16,7 +16,7 @@ from sqlalchemy import select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from roktoloop_core.blood import EligibilityRules, check_eligibility, compatible_donor_groups
+from roktoloop_core.blood import EligibilityRules
 from roktoloop_core.contributions import (
     ACTIVE, ContributionError, ContributionPolicy, ContributionStatus as CS, FulfillmentStatus, Progress, Role,
     TRANSITIONS, check_transition, compute_progress, fit_to_capacity, hold_expired, validate_units,
@@ -141,13 +141,16 @@ class ContributionService:
         prof = self.db.get(DonorProfile, donor.id)
         if prof is None:
             raise ContributionError("CONTRIB_NO_DONOR_PROFILE")
-        if prof.blood_group not in compatible_donor_groups(req.blood_group):
+        from . import eligibility as elig
+        if prof.blood_group not in elig.donor_groups_for(self.db, req.blood_group, req.product_type):
             raise ContributionError("CONTRIB_INCOMPATIBLE_GROUP")
-        el = check_eligibility(today=now.date(), last_donation=prof.last_donation.date() if prof.last_donation else None,
-                               birth_date=None, rules=self.eligibility)
-        if not el.eligible:
-            raise ContributionError("CONTRIB_DONOR_NOT_ELIGIBLE", reasons=list(el.reasons),
-                                    next_date=el.next_eligible_date.isoformat() if el.next_eligible_date else None)
+        ok, why, st = elig.check_donor(self.db, prof, req.product_type, now)
+        if why == "PRODUCT_NOT_OPTED_IN":
+            raise ContributionError("CONTRIB_PRODUCT_NOT_OPTED_IN", product=req.product_type)
+        if not ok:  # cooldown: also blocks pledges through a direct link
+            raise ContributionError("CONTRIB_DONOR_IN_COOLDOWN", product=req.product_type,
+                                    next_date=st.next_eligible.isoformat() if st.next_eligible else None,
+                                    days_left=st.days_left)
         if self.db.scalar(select(Contribution.id).where(Contribution.request_id == req.id,
                                                         Contribution.donor_id == donor.id,
                                                         Contribution.status.in_(("pending", "confirmed")))):
@@ -191,10 +194,7 @@ class ContributionService:
         if to is CS.CONFIRMED:
             con.confirmed_at = now
         elif to is CS.COMPLETED:
-            con.completed_at = now
-            prof = self.db.get(DonorProfile, con.donor_id)
-            if prof:
-                prof.last_donation = now
+            con.completed_at = now  # the donation record (and badges) are written below
         elif to in (CS.CANCELLED, CS.REJECTED):
             con.cancelled_at = now
         audit(self.db, req.id, actor.id, role, f"to_{to.value}", now, contribution_id=con.id,
@@ -203,6 +203,11 @@ class ContributionService:
                   CS.CANCELLED: req.requester_id if role is Role.DONOR else con.donor_id}.get(to)
         if target:
             notify(self.db, target, f"CONTRIBUTION_{to.value.upper()}", req.id, units=con.units)
+        if to is CS.COMPLETED:
+            # Completed by requester / hospital / admin only (TRANSITIONS), so the
+            # record is verified unless it collides with another recent donation.
+            from .donations import record_from_contribution
+            record_from_contribution(self.db, con, req, actor, now)
         return {"status": to.value, "progress": self.apply_progress(req, now).as_dict()}
 
     def change_units(self, *, contribution_id: str, donor: User, units: object, now: datetime) -> dict:

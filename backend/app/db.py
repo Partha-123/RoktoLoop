@@ -66,3 +66,10 @@ def session_scope(factory=None) -> Iterator[Session]:
 def init_db(eng=None) -> None:
     from . import models  # noqa: F401  (register tables)
     Base.metadata.create_all(eng or engine)
+    from .services.eligibility import seed_reference_data
+    db = Session(bind=eng or engine)
+    try:
+        seed_reference_data(db)  # idempotent defaults (types, cooldowns, badges)
+        db.commit()
+    finally:
+        db.close()

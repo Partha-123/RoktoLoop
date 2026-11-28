@@ -33,6 +33,14 @@ Nothing is shown as sent unless the provider accepted it.
 | Request escalated (no donors left) | volunteers and admins |
 | Request flagged by AI-3 for review | volunteers and admins |
 | Password reset | that user (link) |
+| Badge earned, donation verified or withdrawn | that donor (`BADGE_EARNED`, `DONATION_VERIFIED`, `DONATION_REVOKED`) |
+| Waiting period over (opt-in, once per period) | that donor (`COOLDOWN_ENDED`) |
+| Hospital suggested; suggestion approved or rejected | admins; the person who suggested it |
+| Rare group or few donors: search widened (once per request) | requester (`REQUEST_RARE_WIDENING`) |
+| Recurring cycle opened or missed; donor joined the pool | requester (`PLAN_CYCLE_CREATED`, `PLAN_CYCLE_MISSED`, `POOL_DONOR_JOINED`) |
+| Completed donation needs review | admins (`DONATION_NEEDS_REVIEW`) |
+
+**Waiting periods are checked twice.** Donors in a waiting period are never selected for a wave. Every queued `ALERT_NEW`, including retries, is checked again just before delivery; if the donor has since donated or opted out, it is not sent (marked `suppressed`) and is hidden from the inbox. See [COOLDOWNS.md](COOLDOWNS.md).
 
 When a request is fully confirmed, QDPA stops at once (`QUOTA_MET`): no more waves are sent for it.
 

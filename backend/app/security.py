@@ -87,6 +87,7 @@ def require_roles(*roles: str):
         if user.role not in roles:
             raise api_error(403, "FORBIDDEN")
         return user
+    dep.roles = set(roles)  # read by scripts/gen_api_doc.py
     return dep
 
 

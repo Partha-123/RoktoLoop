@@ -8,12 +8,13 @@ from pydantic import BaseModel, Field
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from roktoloop_core.blood import EligibilityRules, check_eligibility, compatible_donor_groups
+from roktoloop_core.blood import EligibilityRules
 from roktoloop_core.contributions import ContributionStatus as CS, Role
 
 from ..db import get_db
 from ..models import AuditLog, BloodRequest, Contribution, DonorAlert, DonorProfile, User, utcnow
 from ..security import api_error, current_user, optional_user, rate_limit, require_csrf
+from ..services import eligibility as elig
 from ..services import policy as pol
 from ..services.contributions import OPEN, ContributionService, lock_request, progress_of
 from ..services.requests import create_request, extract, iso, public_request
@@ -53,6 +54,7 @@ class RequestIn(BaseModel):
     source_text: str = Field(default="", max_length=1000)
     language: str = Field(default="", max_length=10)
     confirm_not_duplicate: bool = False
+    product_type: str = Field(default="whole_blood", max_length=20)
 
 
 @router.post("/requests", dependencies=[Depends(rate_limit("create_request", 6, 3600))])
@@ -62,7 +64,7 @@ def create(body: RequestIn, user: User = Depends(current_user), db: Session = De
     req = create_request(db, user=user, blood_group=body.blood_group, units=body.units, hospital_id=body.hospital_id,
                          deadline=dl, urgency=body.urgency, contact_phone=body.contact_phone, note=body.note,
                          source_text=body.source_text, language=body.language, now=now(),
-                         confirm_not_duplicate=body.confirm_not_duplicate)
+                         confirm_not_duplicate=body.confirm_not_duplicate, product_type=body.product_type)
     db.commit()
     return {**public_request(req), "risk_level": req.risk_level, "review_state": req.review_state}
 
@@ -70,8 +72,9 @@ def create(body: RequestIn, user: User = Depends(current_user), db: Session = De
 @router.get("/requests")
 def list_open(blood_group: str = "", district: str = "", limit: int = Query(30, le=100),
               db: Session = Depends(get_db)):
+    # Recurring-patient cycles are 'restricted': never listed publicly.
     stmt = select(BloodRequest).where(BloodRequest.status.in_(("open", "partially_matched", "escalated")),
-                                      BloodRequest.deadline > now())
+                                      BloodRequest.deadline > now(), BloodRequest.visibility == "public")
     if blood_group:
         stmt = stmt.where(BloodRequest.blood_group == blood_group)
     out = [public_request(r) for r in db.scalars(stmt.order_by(BloodRequest.deadline).limit(limit))]
@@ -83,7 +86,7 @@ def list_open(blood_group: str = "", district: str = "", limit: int = Query(30, 
 @router.get("/requests/{rid}")
 def detail(rid: str, user: User | None = Depends(optional_user), db: Session = Depends(get_db)):
     r = db.get(BloodRequest, rid)
-    if r is None:
+    if r is None or not can_see(db, r, user):
         raise api_error(404, "NOT_FOUND")
     svc = service(db)
     d = public_request(r)
@@ -110,11 +113,14 @@ def detail(rid: str, user: User | None = Depends(optional_user), db: Session = D
             reason = "REQUEST_CLOSED"
         elif prof is None:
             reason = "CONTRIB_NO_DONOR_PROFILE"
-        elif prof.blood_group not in compatible_donor_groups(r.blood_group):
+        elif prof.blood_group not in elig.donor_groups_for(db, r.blood_group, r.product_type):
             reason = "CONTRIB_INCOMPATIBLE_GROUP"
-        elif not check_eligibility(today=now().date(), last_donation=prof.last_donation.date()
-                                   if prof.last_donation else None, birth_date=None, rules=svc.eligibility).eligible:
-            reason = "CONTRIB_DONOR_NOT_ELIGIBLE"
+        elif (chk := elig.check_donor(db, prof, r.product_type))[1] == "PRODUCT_NOT_OPTED_IN":
+            reason = "CONTRIB_PRODUCT_NOT_OPTED_IN"
+        elif not chk[0]:
+            reason = "CONTRIB_DONOR_IN_COOLDOWN"
+            v["next_eligible"] = chk[2].next_eligible.isoformat() if chk[2].next_eligible else None
+            v["days_left"] = chk[2].days_left
         elif mine and mine.status in ("pending", "confirmed"):
             reason = "CONTRIB_DUPLICATE"
         elif d["progress"]["open_capacity"] <= 0:
@@ -123,6 +129,25 @@ def detail(rid: str, user: User | None = Depends(optional_user), db: Session = D
         if v["is_requester"] or v["can_verify"]:
             d["contact_phone"] = r.contact_phone
     return d
+
+
+def can_see(db: Session, r: BloodRequest, user: User | None) -> bool:
+    """Public requests: anyone. Recurring-plan cycles: the requester, staff,
+    that hospital's staff, alerted donors, pool members and contributors only."""
+    if r.visibility == "public":
+        return True
+    if user is None:
+        return False
+    if r.requester_id == user.id or user.role in ("admin", "volunteer"):
+        return True
+    if user.role == "hospital_staff" and user.hospital_id == r.hospital_id:
+        return True
+    from ..models import PoolMember
+    if r.plan_id and db.get(PoolMember, (r.plan_id, user.id)) is not None:
+        return True
+    return bool(db.scalar(select(DonorAlert.id).where(DonorAlert.request_id == r.id, DonorAlert.donor_id == user.id))
+                or db.scalar(select(Contribution.id).where(Contribution.request_id == r.id,
+                                                           Contribution.donor_id == user.id)))
 
 
 @router.get("/me/requests")
@@ -199,7 +224,7 @@ class StatusIn(BaseModel):
     as_role: Role | None = None  # which hat the actor wears for this action
 
 
-@router.post("/contributions/{cid}/status")
+@router.post("/contributions/{cid}/status", dependencies=[Depends(rate_limit("contrib_status", 60, 3600))])
 def change_status(cid: str, body: StatusIn, user: User = Depends(current_user), db: Session = Depends(get_db)):
     c = db.get(Contribution, cid)
     if c is None:
@@ -248,9 +273,9 @@ def request_contributions(rid: str, user: User = Depends(current_user), db: Sess
 
 
 @router.get("/requests/{rid}/progress")
-def progress(rid: str, db: Session = Depends(get_db)):
+def progress(rid: str, user: User | None = Depends(optional_user), db: Session = Depends(get_db)):
     r = db.get(BloodRequest, rid)
-    if r is None:
+    if r is None or not can_see(db, r, user):
         raise api_error(404, "NOT_FOUND")
     p = progress_of(db, r, service(db).policy)
     return {"required": p.required, "confirmed": p.confirmed, "pending": p.pending, "remaining": p.remaining,

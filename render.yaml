@@ -39,3 +39,5 @@ services:
         sync: false
       - key: VAPID_SUBJECT
         sync: false
+      - key: CRON_SECRET          # optional: enables POST /api/internal/scheduler for a free external cron
+        sync: false

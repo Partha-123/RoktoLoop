@@ -14,7 +14,7 @@ from datetime import datetime, timedelta
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from roktoloop_core.blood import EligibilityRules, check_eligibility, compatible_donor_groups
+from roktoloop_core.blood import EligibilityRules
 from roktoloop_core.fatigue import DonorAlertHistory, DonorAlertPrefs, FatigueConfig, can_alert
 from roktoloop_core.geo import TravelModel, haversine_km
 from roktoloop_core.policy_types import Candidate, Urgency
@@ -70,25 +70,84 @@ def prefs_of(p: DonorProfile) -> DonorAlertPrefs:
                            paused_until=p.paused_until)
 
 
+def verified_group_donors(db: Session, donor_ids: list[str]) -> set[str]:
+    """Donors whose blood group is backed by at least one verified donation."""
+    from ..models import DonationRecord
+    out: set[str] = set()
+    for i in range(0, len(donor_ids), 500):
+        out |= {d for (d,) in db.execute(select(DonationRecord.donor_id).where(
+            DonationRecord.donor_id.in_(donor_ids[i:i + 500]), DonationRecord.verification == "verified").distinct())}
+    return out
+
+
+def registry_near(db: Session, *, lat: float, lon: float, groups: tuple[str, ...], max_km: float,
+                  exclude_user: str | None) -> list[Found]:
+    """Rare-registry donors whose own travel radius reaches the hospital."""
+    a, b, c, d = bbox(lat, lon, max_km)
+    q = (select(DonorProfile).join(User, User.id == DonorProfile.user_id)
+         .where(User.is_active.is_(True), DonorProfile.rare_registry.is_(True), DonorProfile.blood_group.in_(groups),
+                DonorProfile.lat.between(a, b), DonorProfile.lon.between(c, d)))
+    out = []
+    for p in db.scalars(q):
+        if p.user_id == exclude_user:
+            continue
+        km = haversine_km(lat, lon, p.lat, p.lon)
+        if km <= p.rare_radius_km:
+            out.append(Found(p, km))
+    return out
+
+
 def eligible_candidates(db: Session, *, lat: float, lon: float, cap_km: float, blood_group: str, urgency: Urgency,
                         now: datetime, exclude_user: str, already_alerted: set[str], fatigue: FatigueConfig,
-                        eligibility: EligibilityRules, travel: TravelModel = TravelModel(),
-                        local_now: datetime | None = None) -> tuple[list[Candidate], dict[str, int]]:
-    """Return QDPA candidates plus counts of why others were filtered out."""
-    found = donors_near(db, lat=lat, lon=lon, radius_km=cap_km, groups=compatible_donor_groups(blood_group),
-                        exclude_user=exclude_user)
-    hist = alert_histories(db, [f.profile.user_id for f in found], now)
+                        eligibility: EligibilityRules | None = None, travel: TravelModel = TravelModel(),
+                        local_now: datetime | None = None, product: str = "whole_blood", rare: bool = False,
+                        only_donors: set[str] | None = None) -> tuple[list[Candidate], dict[str, int]]:
+    """Return QDPA candidates plus counts of why others were filtered out.
+
+    A donor is a candidate only if ALL hold: compatible group for the product,
+    opted in to the product, outside every cooldown for it (cooldown_rules over
+    their donation_records), alert preferences and fatigue limits allow it, and
+    (registry 'emergency only') the request is critical. Rare requests also
+    reach registry donors beyond the cap, up to each donor's own travel radius.
+    `only_donors` restricts the search to a recurring plan's pool (any distance)."""
+    from . import eligibility as elig
+    from roktoloop_core.cooldown import product_status
+    groups = elig.donor_groups_for(db, blood_group, product)
+    if only_donors is not None:
+        rows = db.scalars(select(DonorProfile).join(User, User.id == DonorProfile.user_id).where(
+            User.is_active.is_(True), DonorProfile.user_id.in_(list(only_donors)),
+            DonorProfile.blood_group.in_(groups))).all()
+        found = sorted((Found(p, haversine_km(lat, lon, p.lat, p.lon)) for p in rows), key=lambda f: f.km)
+    else:
+        found = donors_near(db, lat=lat, lon=lon, radius_km=cap_km, groups=groups, exclude_user=exclude_user)
+    reach: set[str] = set()
+    if rare and only_donors is None:
+        near_ids = {f.profile.user_id for f in found}
+        extra = [f for f in registry_near(db, lat=lat, lon=lon, groups=groups, max_km=300, exclude_user=exclude_user)
+                 if f.profile.user_id not in near_ids]
+        reach = {f.profile.user_id for f in extra}
+        found = found + extra
+    ids = [f.profile.user_id for f in found]
+    hist = alert_histories(db, ids, now)
+    dons = elig.donations_of(db, ids)
+    rule_map = elig.rules(db)
+    today = elig.today_bd(now)
+    group_ok = verified_group_donors(db, [f.profile.user_id for f in found if f.profile.rare_registry])
     skipped: dict[str, int] = defaultdict(int)
     out: list[Candidate] = []
     clock = local_now or now  # quiet hours are judged in Bangladesh local time
     for f in found:
         p = f.profile
-        if p.user_id in already_alerted:
+        if p.user_id in already_alerted or p.user_id == exclude_user:
             continue
-        el = check_eligibility(today=now.date(), last_donation=p.last_donation.date() if p.last_donation else None,
-                               birth_date=None, rules=eligibility)
-        if not el.eligible:
-            skipped["not_eligible"] += 1
+        if product not in (p.products or ["whole_blood"]):
+            skipped["PRODUCT_NOT_OPTED_IN"] += 1
+            continue
+        if not product_status(dons.get(p.user_id, []), product, rule_map, today).eligible:
+            skipped["COOLDOWN"] += 1
+            continue
+        if p.rare_registry and p.rare_emergency_only and urgency is not Urgency.CRITICAL:
+            skipped["REGISTRY_EMERGENCY_ONLY"] += 1
             continue
         h = hist[p.user_id]
         shifted = DonorAlertHistory([t + (clock - now) for t in h.alert_times])
@@ -96,7 +155,11 @@ def eligible_candidates(db: Session, *, lat: float, lon: float, cap_km: float, b
         if not ok:
             skipped[why] += 1
             continue
+        reg = bool(p.rare_registry and rare)
         out.append(Candidate(donor_id=p.user_id, blood_group=p.blood_group, distance_km=round(f.km, 3),
                              eta_minutes=travel.eta_minutes(f.km, clock), last_alerted_at=h.last(),
-                             verified=p.verified, past_alerts=p.past_alerts, past_positive=p.past_positive))
+                             verified=p.verified, past_alerts=p.past_alerts, past_positive=p.past_positive,
+                             registry=reg, group_verified=(p.verified or p.user_id in group_ok) if reg else True,
+                             pool=only_donors is not None,
+                             always_in_ring=p.user_id in reach or only_donors is not None))
     return out, dict(skipped)

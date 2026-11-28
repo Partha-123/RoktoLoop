@@ -19,7 +19,9 @@ def list_notifications(user: User = Depends(current_user), db: Session = Depends
                       .order_by(Notification.created_at.desc()).limit(50)).all()
     unread = db.scalar(select(func.count()).select_from(Notification).where(
         Notification.user_id == user.id, Notification.read_at.is_(None)))
-    return {"unread": unread, "items": [serialize(n, user.preferred_language) for n in rows]}
+    # Alerts suppressed at send time (cooldown, opt-out, withdrawn) are not shown.
+    return {"unread": unread, "items": [serialize(n, user.preferred_language) for n in rows
+                                        if not (n.channels or {}).get("suppressed")]}
 
 
 @router.post("/notifications/read-all")

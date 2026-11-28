@@ -62,10 +62,27 @@ class DonorProfile(Base):
     verified: Mapped[bool] = mapped_column(Boolean, default=False)
     past_alerts: Mapped[int] = mapped_column(Integer, default=0)
     past_positive: Mapped[int] = mapped_column(Integer, default=0)
+    # Products the donor is willing to give (codes from donation_types).
+    products: Mapped[list] = mapped_column(JSON, default=lambda: ["whole_blood"])
+    remind_when_eligible: Mapped[bool] = mapped_column(Boolean, default=False)
+    reminded_for: Mapped[dict] = mapped_column(JSON, default=dict)  # product -> date already reminded about
+    # Public profile + badge privacy: all | milestones | hidden
+    public_id: Mapped[str] = mapped_column(String(36), default=uid)
+    badge_visibility: Mapped[str] = mapped_column(String(12), default="milestones")
+    # Rare donor registry (explicit, revocable consent; never public)
+    rare_registry: Mapped[bool] = mapped_column(Boolean, default=False)
+    rare_registry_since: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    rare_radius_km: Mapped[float] = mapped_column(Float, default=40.0)
+    rare_emergency_only: Mapped[bool] = mapped_column(Boolean, default=False)
+    rare_contact_channel: Mapped[str] = mapped_column(String(10), default="app")  # app | push | email
     updated_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, onupdate=utcnow)
     user: Mapped[User] = relationship(back_populates="donor")
     __table_args__ = (CheckConstraint(f"blood_group {BLOOD_GROUP_CHECK}", name="ck_donor_group"),
-                      Index("ix_donor_geo", "lat", "lon"), Index("ix_donor_group", "blood_group"))
+                      CheckConstraint("badge_visibility IN ('all','milestones','hidden')", name="ck_donor_badge_vis"),
+                      CheckConstraint("rare_radius_km BETWEEN 1 AND 300", name="ck_donor_rare_radius"),
+                      Index("ix_donor_geo", "lat", "lon"), Index("ix_donor_group", "blood_group"),
+                      Index("ix_donor_registry", "rare_registry", "blood_group"),
+                      Index("uq_donor_public_id", "public_id", unique=True))
 
 
 class Hospital(Base):
@@ -81,10 +98,29 @@ class Hospital(Base):
     lon: Mapped[float] = mapped_column(Float)
     aliases: Mapped[list] = mapped_column(JSON, default=list)
     has_blood_bank: Mapped[bool] = mapped_column(Boolean, default=False)
-    verified: Mapped[bool] = mapped_column(Boolean, default=False)
-    source: Mapped[str] = mapped_column(String(20), default="admin")  # osm | admin
+    verified: Mapped[bool] = mapped_column(Boolean, default=False)  # kept in sync: verification == 'verified'
+    source: Mapped[str] = mapped_column(String(20), default="admin")  # osm | admin | community
     osm_id: Mapped[str | None] = mapped_column(String(40), unique=True, nullable=True)
-    __table_args__ = (Index("ix_hospital_geo", "lat", "lon"),)
+    facility_type: Mapped[str] = mapped_column(String(30), default="hospital")
+    division: Mapped[str] = mapped_column(String(40), default="")
+    upazila: Mapped[str] = mapped_column(String(80), default="")
+    website: Mapped[str] = mapped_column(String(200), default="")
+    verification: Mapped[str] = mapped_column(String(12), default="imported")  # imported|suggested|verified|rejected|merged
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True)
+    coords_approx: Mapped[bool] = mapped_column(Boolean, default=False)  # suggested without a pin: district centre
+    licence: Mapped[str] = mapped_column(String(60), default="")  # e.g. "ODbL-1.0 (© OpenStreetMap contributors)"
+    search_key: Mapped[str] = mapped_column(String(1000), default="")
+    merged_into_id: Mapped[str | None] = mapped_column(String(36), nullable=True)
+    suggested_by: Mapped[str | None] = mapped_column(String(36), nullable=True)
+    # Real logos only with the hospital's written permission (see docs/BADGES.md).
+    logo_url: Mapped[str] = mapped_column(String(300), default="")
+    logo_permission_note: Mapped[str] = mapped_column(String(300), default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+    __table_args__ = (Index("ix_hospital_geo", "lat", "lon"), Index("ix_hospital_district", "district"),
+                      Index("ix_hospital_admin", "division", "district", "upazila"),
+                      Index("ix_hospital_active_ver", "is_active", "verification"),
+                      Index("ix_hospital_name", "name_en"))
 
 
 class BloodRequest(Base):
@@ -117,11 +153,17 @@ class BloodRequest(Base):
     current_radius_km: Mapped[float | None] = mapped_column(Float, nullable=True)
     next_check_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True, index=True)
     qdpa_reason: Mapped[str] = mapped_column(String(60), default="")
+    product_type: Mapped[str] = mapped_column(String(20), default="whole_blood")
+    is_rare: Mapped[bool] = mapped_column(Boolean, default=False)       # rare group or scarce near the hospital
+    visibility: Mapped[str] = mapped_column(String(12), default="public")  # public | restricted (recurring plans)
+    plan_id: Mapped[str | None] = mapped_column(ForeignKey("recurring_plans.id", name="fk_request_plan"), nullable=True, index=True)
+    pool_phase_until: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, index=True)
     updated_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
     closed_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     hospital: Mapped[Hospital] = relationship()
     requester: Mapped[User] = relationship()
+    plan: Mapped["RecurringPlan | None"] = relationship()
     __table_args__ = (
         CheckConstraint(f"blood_group {BLOOD_GROUP_CHECK}", name="ck_req_group"),
         CheckConstraint("required_units BETWEEN 1 AND 10", name="ck_req_units"),
@@ -238,3 +280,138 @@ class Setting(Base):
     key: Mapped[str] = mapped_column(String(60), primary_key=True)
     value: Mapped[dict] = mapped_column(JSON, default=dict)
     updated_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+
+
+# ===================================================================== donations, cooldowns, badges
+class DonationType(Base):
+    __tablename__ = "donation_types"
+    code: Mapped[str] = mapped_column(String(20), primary_key=True)
+    name_en: Mapped[str] = mapped_column(String(60))
+    name_bn: Mapped[str] = mapped_column(String(60))
+    active: Mapped[bool] = mapped_column(Boolean, default=True)
+
+
+class CooldownRule(Base):
+    """Days to wait before donating `to_type` after a donation of `from_type`. Admin-editable."""
+    __tablename__ = "cooldown_rules"
+    from_type: Mapped[str] = mapped_column(ForeignKey("donation_types.code"), primary_key=True)
+    to_type: Mapped[str] = mapped_column(ForeignKey("donation_types.code"), primary_key=True)
+    days: Mapped[int] = mapped_column(Integer)
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+    __table_args__ = (CheckConstraint("days BETWEEN 0 AND 730", name="ck_cooldown_days"),)
+
+
+class DonationRecord(Base):
+    """One donation. Badges count only verification='verified'; cooldowns count
+    every non-revoked row (verified, pending, needs_review, self_reported)."""
+    __tablename__ = "donation_records"
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=uid)
+    donor_id: Mapped[str] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    request_id: Mapped[str | None] = mapped_column(ForeignKey("blood_requests.id"), nullable=True)
+    contribution_id: Mapped[str | None] = mapped_column(ForeignKey("contributions.id"), nullable=True, unique=True)
+    hospital_id: Mapped[str | None] = mapped_column(ForeignKey("hospitals.id"), nullable=True, index=True)
+    plan_id: Mapped[str | None] = mapped_column(String(36), nullable=True)
+    donation_type: Mapped[str] = mapped_column(ForeignKey("donation_types.code"))
+    donated_at: Mapped[datetime] = mapped_column(DateTime)
+    verification: Mapped[str] = mapped_column(String(14))  # verified|pending|needs_review|self_reported|revoked
+    verified_by: Mapped[str | None] = mapped_column(String(36), nullable=True)
+    verified_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    source: Mapped[str] = mapped_column(String(14))  # contribution | self_reported | admin | backfill
+    note: Mapped[str] = mapped_column(String(200), default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+    __table_args__ = (
+        CheckConstraint("verification IN ('verified','pending','needs_review','self_reported','revoked')",
+                        name="ck_donation_verification"),
+        CheckConstraint("source IN ('contribution','self_reported','admin','backfill')", name="ck_donation_source"),
+        Index("ix_donation_donor_date", "donor_id", "donated_at"),
+        Index("ix_donation_donor_ver", "donor_id", "verification"),
+    )
+
+
+class BadgeDefinition(Base):
+    __tablename__ = "badge_definitions"
+    code: Mapped[str] = mapped_column(String(30), primary_key=True)
+    kind: Mapped[str] = mapped_column(String(12))  # milestone | regular
+    threshold: Mapped[int] = mapped_column(Integer)
+    name_en: Mapped[str] = mapped_column(String(60))
+    name_bn: Mapped[str] = mapped_column(String(60))
+    icon: Mapped[str] = mapped_column(String(20), default="drop")
+    active: Mapped[bool] = mapped_column(Boolean, default=True)
+    __table_args__ = (CheckConstraint("kind IN ('milestone','regular')", name="ck_badge_kind"),
+                      CheckConstraint("threshold BETWEEN 1 AND 1000", name="ck_badge_threshold"))
+
+
+class BadgeAward(Base):
+    """key = 'm:<code>' | 'r:<code>' | 'h:<hospital_id>'. count is the hospital
+    donation count (1 for milestone/regular). Revoked rows keep history."""
+    __tablename__ = "badge_awards"
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=uid)
+    user_id: Mapped[str] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    key: Mapped[str] = mapped_column(String(50))
+    count: Mapped[int] = mapped_column(Integer, default=1)
+    awarded_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+    revoked_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    seen: Mapped[bool] = mapped_column(Boolean, default=False)  # celebration shown once
+    __table_args__ = (UniqueConstraint("user_id", "key", name="uq_badge_once"),
+                      CheckConstraint("count >= 0", name="ck_badge_count"))
+
+
+# ===================================================================== recurring patients
+class RecurringPlan(Base):
+    __tablename__ = "recurring_plans"
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=uid)
+    requester_id: Mapped[str] = mapped_column(ForeignKey("users.id"), index=True)
+    patient_alias: Mapped[str] = mapped_column(String(40), default="")   # first name or nickname only
+    condition_label: Mapped[str] = mapped_column(String(60), default="")  # optional, never shown to donors/public
+    blood_group: Mapped[str] = mapped_column(String(3))
+    units_per_cycle: Mapped[int] = mapped_column(Integer)
+    product_type: Mapped[str] = mapped_column(ForeignKey("donation_types.code"), default="whole_blood")
+    hospital_id: Mapped[str] = mapped_column(ForeignKey("hospitals.id"))
+    interval_days: Mapped[int] = mapped_column(Integer)
+    start_date: Mapped[datetime] = mapped_column(DateTime)  # Dhaka calendar date stored at 00:00
+    end_date: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    lead_days: Mapped[int] = mapped_column(Integer, default=5)
+    instructions: Mapped[str] = mapped_column(String(300), default="")
+    contact_phone: Mapped[str] = mapped_column(String(20))
+    phone_hash: Mapped[str] = mapped_column(String(64))
+    status: Mapped[str] = mapped_column(String(10), default="active")  # active | paused | ended | suspended
+    invite_code: Mapped[str] = mapped_column(String(16), unique=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+    hospital: Mapped[Hospital] = relationship()
+    __table_args__ = (
+        CheckConstraint(f"blood_group {BLOOD_GROUP_CHECK}", name="ck_plan_group"),
+        CheckConstraint("units_per_cycle BETWEEN 1 AND 4", name="ck_plan_units"),
+        CheckConstraint("interval_days BETWEEN 7 AND 180", name="ck_plan_interval"),
+        CheckConstraint("lead_days BETWEEN 1 AND 10", name="ck_plan_lead"),
+        CheckConstraint("status IN ('active','paused','ended','suspended')", name="ck_plan_status"),
+    )
+
+
+class PlanCycle(Base):
+    """One row per (plan, cycle number): the unique key makes generation idempotent."""
+    __tablename__ = "plan_cycles"
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=uid)
+    plan_id: Mapped[str] = mapped_column(ForeignKey("recurring_plans.id", ondelete="CASCADE"))
+    cycle_no: Mapped[int] = mapped_column(Integer)
+    due_date: Mapped[datetime] = mapped_column(DateTime)
+    request_id: Mapped[str | None] = mapped_column(ForeignKey("blood_requests.id"), nullable=True)
+    state: Mapped[str] = mapped_column(String(10), default="created")  # created | missed | skipped
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+    __table_args__ = (UniqueConstraint("plan_id", "cycle_no", name="uq_plan_cycle"),)
+
+
+class PoolMember(Base):
+    __tablename__ = "plan_pool_members"
+    plan_id: Mapped[str] = mapped_column(ForeignKey("recurring_plans.id", ondelete="CASCADE"), primary_key=True)
+    donor_id: Mapped[str] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
+    status: Mapped[str] = mapped_column(String(10))  # invited | requested | active | paused | left | declined
+    paused_until: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    joined_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+    alerted: Mapped[int] = mapped_column(Integer, default=0)
+    __table_args__ = (CheckConstraint("status IN ('invited','requested','active','paused','left','declined')",
+                                      name="ck_pool_status"),
+                      Index("ix_pool_donor", "donor_id", "status"))

@@ -77,9 +77,42 @@ NOTIFICATIONS = {
                         "bn": "একটি নতুন অনুরোধ যাচাই প্রয়োজন ({reasons})।"},
     "PASSWORD_RESET": {"en": "Reset your RoktoLoop password: {link} (valid 30 minutes).",
                        "bn": "আপনার RoktoLoop পাসওয়ার্ড রিসেট করুন: {link} (৩০ মিনিট বৈধ)।"},
+    "ALERT_NEW_PLATELETS": {"en": "Urgent: {group} platelets needed at {hospital} ({distance}). Can you help?",
+                            "bn": "জরুরি: {hospital_bn}-এ {group} প্লাটিলেট প্রয়োজন ({distance})। আপনি কি সাহায্য করতে পারবেন?"},
+    "BADGE_EARNED": {"en": "New badge: {badge}. Thank you for giving!",
+                     "bn": "নতুন ব্যাজ: {badge_bn}। রক্ত দেওয়ার জন্য ধন্যবাদ!"},
+    "DONATION_VERIFIED": {"en": "Your donation was verified. It now counts towards your badges.",
+                          "bn": "আপনার রক্তদান যাচাই হয়েছে। এটি এখন আপনার ব্যাজে গোনা হবে।"},
+    "DONATION_REVOKED": {"en": "A donation on your record was withdrawn after review. Your badges were updated.",
+                         "bn": "যাচাইয়ের পর আপনার একটি রক্তদানের রেকর্ড বাতিল হয়েছে। আপনার ব্যাজ হালনাগাদ হয়েছে।"},
+    "DONATION_NEEDS_REVIEW": {"en": "A completed donation needs admin review (possible duplicate).",
+                              "bn": "একটি সম্পন্ন রক্তদান অ্যাডমিন যাচাই প্রয়োজন (সম্ভাব্য পুনরাবৃত্তি)।"},
+    "COOLDOWN_ENDED": {"en": "You can donate {product} again. Thank you for being ready to help.",
+                       "bn": "আপনি আবার {product} দিতে পারবেন। সাহায্যের জন্য প্রস্তুত থাকায় ধন্যবাদ।"},
+    "HOSPITAL_SUGGESTED": {"en": "New hospital suggestion to review: {hospital}.",
+                           "bn": "যাচাইয়ের জন্য নতুন হাসপাতালের প্রস্তাব: {hospital}।"},
+    "HOSPITAL_SUGGESTION_APPROVED": {"en": "Thanks! {hospital} was checked and added to the directory.",
+                                     "bn": "ধন্যবাদ! {hospital} যাচাই করে তালিকায় যোগ করা হয়েছে।"},
+    "HOSPITAL_SUGGESTION_REJECTED": {"en": "{hospital} could not be added (duplicate or not found). Please pick it from the list.",
+                                     "bn": "{hospital} যোগ করা যায়নি (আগে থেকেই আছে বা পাওয়া যায়নি)। তালিকা থেকে বেছে নিন।"},
+    "REQUEST_RARE_WIDENING": {"en": "{group} is a rare group and few donors are nearby, so we are searching a wider area. Sharing the request and contacting the hospital blood bank also helps.",
+                              "bn": "{group} বিরল গ্রুপ এবং কাছে রক্তদাতা কম, তাই আমরা আরও বড় এলাকায় খুঁজছি। অনুরোধটি শেয়ার করা এবং হাসপাতালের ব্লাড ব্যাংকে যোগাযোগ করাও সাহায্য করবে।"},
+    "PLAN_CYCLE_CREATED": {"en": "The next scheduled request (due {due}) is open. Pool donors are being asked first.",
+                           "bn": "পরবর্তী নির্ধারিত অনুরোধ (তারিখ {due}) খোলা হয়েছে। প্রথমে নিয়মিত দাতাদের জানানো হচ্ছে।"},
+    "PLAN_CYCLE_MISSED": {"en": "A scheduled cycle (due {due}) was missed because the scheduler did not run in time. Please create a request if blood is still needed.",
+                          "bn": "নির্ধারিত সময়ে সিস্টেম চলেনি, তাই একটি চক্র (তারিখ {due}) বাদ পড়েছে। এখনো রক্ত লাগলে একটি অনুরোধ করুন।"},
+    "POOL_DONOR_JOINED": {"en": "{donor} joined your regular donor group.",
+                          "bn": "{donor} আপনার নিয়মিত রক্তদাতা দলে যোগ দিয়েছেন।"},
 }
 
+PRODUCTS = {"whole_blood": {"en": "whole blood", "bn": "সম্পূর্ণ রক্ত"},
+            "platelets": {"en": "platelets", "bn": "প্লাটিলেট"}}
+
 TITLES = {"ALERT_NEW": {"en": "Blood needed nearby", "bn": "কাছেই রক্ত প্রয়োজন"},
+          "BADGE_EARNED": {"en": "New badge", "bn": "নতুন ব্যাজ"},
+          "COOLDOWN_ENDED": {"en": "You can donate again", "bn": "আবার রক্ত দিতে পারবেন"},
+          "REQUEST_RARE_WIDENING": {"en": "Searching a wider area", "bn": "আরও বড় এলাকায় খোঁজা হচ্ছে"},
+          "PLAN_CYCLE_CREATED": {"en": "Scheduled request opened", "bn": "নির্ধারিত অনুরোধ খোলা হয়েছে"},
           "REQUEST_FULFILLED": {"en": "Request fulfilled", "bn": "অনুরোধ পূর্ণ"},
           "PASSWORD_RESET": {"en": "Password reset", "bn": "পাসওয়ার্ড রিসেট"}}
 
@@ -97,6 +130,8 @@ class _Safe(dict):
 
 
 def render_notification(kind: str, lang: str, **data) -> str:
+    if kind == "ALERT_NEW" and data.get("product") == "platelets":
+        kind = "ALERT_NEW_PLATELETS"
     tpl = NOTIFICATIONS.get(kind, {}).get(lang)
     if tpl is None:
         return kind.replace("_", " ").capitalize()
@@ -104,6 +139,10 @@ def render_notification(kind: str, lang: str, **data) -> str:
     for k, v in data.items():
         if isinstance(v, bool):
             fmt[k] = v
+        elif k == "product":
+            fmt[k] = PRODUCTS.get(v, {}).get(lang, v)
+        elif k == "due" and lang == "bn":
+            fmt[k] = str(v).translate(BN_DIGITS)
         elif isinstance(v, int) and k in BAG_KEYS:
             fmt[k] = (bn_num(v) + " ব্যাগ") if lang == "bn" else _bags_en(v)
         elif isinstance(v, (int, float)) and lang == "bn":
