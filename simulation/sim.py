@@ -210,8 +210,16 @@ class Simulator:
 
         if self.policy in ("broadcast", "rings"):
             rings = [(0, 5.0, 0)] if self.policy == "broadcast" else [(0, 2.0, 0), (2.0, 5.0, 15), (5.0, 10.0, 30)]
+            morning = None
             for lo, hi, delay in rings:
                 t = created + timedelta(minutes=delay)
+                # Fair comparison: a baseline stage that falls in quiet hours also waits for the
+                # morning (same rule QDPA gets), shifted by the same delay after 07:00.
+                if not NO_QUIET_WAIT:
+                    if morning is None:
+                        morning = quiet_hours_end(created, NO_FATIGUE)
+                    if morning is not None:
+                        t = morning + timedelta(minutes=delay)
                 if t >= stop_time() or t >= deadline:
                     break
                 cs = [c for c in self.candidates(group, hosp, t, urg, hi, False) if c.distance_km > lo and c.donor_id not in sent]

@@ -1,0 +1,276 @@
+<title>RoktoLoop Completion Report</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&family=Noto+Sans+Bengali:wght@400;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: one reading column (~72ch) with wide tables and a screenshot strip; brand red only for the logo, verdict and key numbers. */
+:root{
+  --bg:#FFFFFF; --surface:#F6F3F1; --surface-2:#ECE7E4; --line:#E4DEDA;
+  --fg:#16161D; --muted:#5F5E66; --subtle:#8A8891;
+  --brand:#C81E3A; --brand-soft:#FDEEF0; --teal:#0F766E; --teal-soft:#E8F5F3;
+  --amber:#B45309; --amber-soft:#FEF6E7; --bad:#B91C1C; --bad-soft:#FEF2F2; --good:#15803D; --good-soft:#ECF7EF;
+  --sans:"Onest","Noto Sans Bengali",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --bn:"Noto Sans Bengali","Onest",system-ui,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#121116; --surface:#1B1A20; --surface-2:#24222A; --line:#2E2C34;
+  --fg:#EDEBEF; --muted:#A8A5AE; --subtle:#7E7B85;
+  --brand:#F0566A; --brand-soft:#2A1318; --teal:#3CBFB2; --teal-soft:#10241F;
+  --amber:#F2A541; --amber-soft:#2A1E0D; --bad:#F87171; --bad-soft:#2A1414; --good:#4ADE80; --good-soft:#102016;
+  color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#121116; --surface:#1B1A20; --surface-2:#24222A; --line:#2E2C34;
+  --fg:#EDEBEF; --muted:#A8A5AE; --subtle:#7E7B85;
+  --brand:#F0566A; --brand-soft:#2A1318; --teal:#3CBFB2; --teal-soft:#10241F;
+  --amber:#F2A541; --amber-soft:#2A1E0D; --bad:#F87171; --bad-soft:#2A1414; --good:#4ADE80; --good-soft:#102016;
+  color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font:16px/1.6 var(--sans);-webkit-font-smoothing:antialiased}
+.wrap{max-width:60rem;margin:0 auto;padding-block:2.5rem 5rem;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.prose{max-width:46rem}
+h1,h2,h3{line-height:1.2;text-wrap:balance;margin:0}
+h1{font-size:clamp(1.9rem,4vw,2.6rem);font-weight:700;letter-spacing:-.02em}
+h2{font-size:1.45rem;font-weight:700;letter-spacing:-.01em;margin-top:3.25rem;padding-top:1.25rem;border-top:1px solid var(--line)}
+h3{font-size:1.05rem;font-weight:600;margin-top:1.75rem}
+h2 .k{font-family:var(--mono);font-size:.78rem;font-weight:500;color:var(--subtle);letter-spacing:.04em;margin-right:.6rem;vertical-align:.18em}
+p,li{color:var(--fg)}
+p{margin:.75rem 0}
+.muted{color:var(--muted)}
+.bn{font-family:var(--bn);line-height:1.75}
+code,.mono{font-family:var(--mono);font-size:.86em}
+code{background:var(--surface);padding:.08em .35em;border-radius:.3rem}
+a{color:var(--brand)}
+a:focus-visible,button:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+ul{padding-left:1.2rem;margin:.6rem 0}
+li{margin:.3rem 0}
+
+header.top{display:flex;gap:1rem;align-items:center;flex-wrap:wrap}
+header.top svg{width:44px;height:44px;flex:none}
+.eyebrow{font-size:.78rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:600}
+.lede{font-size:1.1rem;color:var(--muted);max-width:44rem;margin-top:1rem}
+
+.verdict{margin-top:2rem;display:grid;grid-template-columns:auto 1fr;gap:1.25rem;align-items:start;background:var(--amber-soft);border:1px solid color-mix(in srgb,var(--amber) 35%,transparent);border-radius:1rem;padding:1.25rem 1.35rem}
+.verdict .badge{font-weight:700;font-size:.82rem;letter-spacing:.06em;text-transform:uppercase;color:var(--amber);border:1.5px solid var(--amber);border-radius:999px;padding:.3rem .75rem;white-space:nowrap}
+.verdict p{margin:.1rem 0 0}
+@media (max-width:560px){.verdict{grid-template-columns:1fr}}
+
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(10.5rem,1fr));gap:.75rem;margin-top:1.5rem}
+.stat{background:var(--surface);border-radius:.85rem;padding:.9rem 1rem}
+.stat b{display:block;font-size:1.6rem;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.stat span{font-size:.85rem;color:var(--muted)}
+
+.tbl{overflow-x:auto;margin:1rem 0;border:1px solid var(--line);border-radius:.85rem}
+table{border-collapse:collapse;width:100%;font-size:.92rem;min-width:34rem}
+th,td{text-align:left;padding:.6rem .8rem;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600;font-size:.8rem;letter-spacing:.03em;text-transform:uppercase;color:var(--muted);background:var(--surface)}
+tr:last-child td{border-bottom:0}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.pill{display:inline-block;font-size:.75rem;font-weight:600;border-radius:999px;padding:.12rem .55rem;white-space:nowrap}
+.ok{background:var(--good-soft);color:var(--good)}
+.part{background:var(--amber-soft);color:var(--amber)}
+.no{background:var(--bad-soft);color:var(--bad)}
+.demo{background:var(--teal-soft);color:var(--teal)}
+
+.shots{display:grid;grid-template-columns:repeat(auto-fit,minmax(13rem,1fr));gap:1rem;margin-top:1.25rem}
+.shots.wide{grid-template-columns:repeat(auto-fit,minmax(18rem,1fr))}
+figure{margin:0}
+figure img{display:block;width:100%;max-width:100%;border-radius:.75rem;border:1px solid var(--line);background:var(--surface)}
+figcaption{font-size:.84rem;color:var(--muted);margin-top:.45rem}
+
+.flow{display:grid;gap:.5rem;margin:1rem 0;counter-reset:s}
+.flow li{list-style:none;display:grid;grid-template-columns:2rem 1fr;gap:.6rem;margin:0}
+.flow li::before{counter-increment:s;content:counter(s);font-family:var(--mono);font-size:.8rem;color:var(--brand);background:var(--brand-soft);border-radius:.4rem;height:1.6rem;display:grid;place-items:center}
+.flow{padding:0}
+
+.callout{background:var(--surface);border-radius:.85rem;padding:1rem 1.15rem;margin:1rem 0}
+.callout.warn{background:var(--bad-soft)}
+.check{list-style:none;padding:0}
+.check li{padding-left:1.6rem;position:relative}
+.check li::before{content:"";position:absolute;left:0;top:.45rem;width:.85rem;height:.85rem;border-radius:.2rem;border:1.5px solid var(--muted)}
+.check li.done::before{background:var(--good);border-color:var(--good)}
+footer{margin-top:4rem;font-size:.85rem;color:var(--subtle)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+
+<div class="wrap">
+<header class="top">
+  <svg viewBox="0 0 64 64" role="img" aria-label="RoktoLoop logo"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#E23B4E"/><stop offset="1" stop-color="#A3122A"/></linearGradient></defs><path d="M32 3C32 3 11 27.5 11 40.5C11 52.4 20.4 61 32 61C43.6 61 53 52.4 53 40.5C53 27.5 32 3 32 3Z" fill="url(#g)"/><path d="M40.2 35.6A10 10 0 1 1 33.6 31.1" fill="none" stroke="#FFFFFF" stroke-width="4.2" stroke-linecap="round"/><circle cx="40.6" cy="31.4" r="3.1" fill="#FFFFFF"/></svg>
+  <div><div class="eyebrow">Development completion report · 28 Nov 2026</div><h1>RoktoLoop <span class="bn" style="font-weight:600;color:var(--muted)">রক্তলুপ</span></h1></div>
+</header>
+<p class="lede">A Bangla-first blood request platform for Bangladesh. One request alerts nearby, eligible, compatible donors in small paced waves (QDPA). Several donors can each pledge bags, and alerts stop as soon as every bag is confirmed. Everything below was built and tested on a laptop. <strong>Nothing is deployed.</strong></p>
+
+<div class="verdict">
+  <span class="badge">Ready with limitations</span>
+  <div><p><strong>Ready for a supervised pilot on free hosting</strong>, once you approve deployment. The core workflows work end to end and are tested on SQLite and PostgreSQL. The limits are free-tier sleep and size, no SMS and no email yet, web push not yet tried in a real phone browser, and defaults (donation interval, radius, quiet hours, alert caps) still to be confirmed with your supervisor.</p></div>
+</div>
+
+<div class="stats">
+  <div class="stat"><b>106</b><span>backend tests pass on SQLite</span></div>
+  <div class="stat"><b>106</b><span>same tests pass on PostgreSQL 18</span></div>
+  <div class="stat"><b>16</b><span>frontend tests pass</span></div>
+  <div class="stat"><b>50</b><span>API endpoints, all documented</span></div>
+  <div class="stat"><b>514</b><span>Dhaka &amp; Savar hospitals from OpenStreetMap</span></div>
+</div>
+
+<h2><span class="k">A</span>What was built</h2>
+<div class="prose">
+<p>The project already had a strong base when this work began: a FastAPI backend, a React site, QDPA and multi-donor pledges. The three days went into making it run for real, finding and fixing what broke, moving it to PostgreSQL, hardening security, proving web push, re-running the research simulation fairly, and documenting everything.</p>
+<ul>
+<li><strong>Requesters</strong> write a message in Bangla, Banglish or English (or fill a short form), pick the hospital, and post. They see bags confirmed, pending and still needed, the donors who pledged and their phone numbers, and can confirm, mark donated, cancel.</li>
+<li><strong>Donors</strong> set blood group, area and limits, get a few alerts at a time, choose 1 or 2 bags, and manage their pledge. Their exact location and phone are never public.</li>
+<li><strong>Volunteers and admins</strong> review flagged or escalated requests, see fulfilment and audit history, and tune the alert policy.</li>
+</ul>
+</div>
+
+<h2><span class="k">B</span>Branding</h2>
+<div class="prose">
+<p>An original mark: a blood drop with an open loop and a node, meaning one request reaching back to a donor. Variants ship in <code>brand/</code>: primary, light, dark, icon-only, favicon and 512 px app icon. Red (<code>#C81E3A</code>) is kept for the brand and emergencies; teal (<code>#0F766E</code>) carries trust and "verified"; warm neutrals carry the rest. Type is Onest for Latin and Noto Sans Bengali for Bangla, with extra line height (1.7) so conjuncts don't collide. All colours are design tokens in <code>frontend/src/styles/tokens.css</code>.</p>
+</div>
+
+<h2><span class="k">C</span>Pages and screens</h2>
+<div class="shots">
+  <figure><img src="img/01-home-bn-mobile.jpg" alt="Home page in Bangla on a phone" loading="lazy"><figcaption>Home, Bangla, phone width</figcaption></figure>
+  <figure><img src="img/02-ai1-bangla-request-filled.jpg" alt="Request form filled automatically from a Bangla message" loading="lazy"><figcaption>AI-1 filled the form from a Bangla message: O−, 2 bags, Dhaka Medical, tomorrow 10:00</figcaption></figure>
+  <figure><img src="img/04-donor-contribution-panel-bn.jpg" alt="Donor choosing 1 or 2 bags" loading="lazy"><figcaption>Donor chooses 1 or 2 bags; the panel says what is still needed</figcaption></figure>
+</div>
+<div class="shots wide">
+  <figure><img src="img/07-find-donors-en.jpg" alt="Find donors near a hospital, counts by distance" loading="lazy"><figcaption>Find donors: counts by distance only, never names or locations</figcaption></figure>
+  <figure><img src="img/06-hospitals-map-en.jpg" alt="Hospitals map" loading="lazy"><figcaption>Hospitals from OpenStreetMap on a Leaflet map</figcaption></figure>
+  <figure><img src="img/05-admin-requests-en.jpg" alt="Admin request list" loading="lazy"><figcaption>Admin / volunteer request list with QDPA status and risk</figcaption></figure>
+</div>
+<p class="muted" style="margin-top:1rem">All routes: home, about, how it works, donation info, FAQ, contact, privacy, terms, find donors, hospitals and hospital detail, open requests, new request, request detail, login, register, forgot and reset password, dashboard, donor profile, notifications, settings, and admin (overview, requests, request detail, alert policy, users, hospitals, audit). Every page is in Bangla and English, and the language choice is remembered.</p>
+
+<h2><span class="k">D</span>Features and their real state</h2>
+<div class="tbl"><table>
+<thead><tr><th>Feature</th><th>State</th><th>Evidence</th></tr></thead>
+<tbody>
+<tr><td>Accounts: register, login, logout, reset, log out on all devices, roles</td><td><span class="pill ok">Working</span></td><td>API tests; checked in browser</td></tr>
+<tr><td>Blood request by form or by message (AI-1)</td><td><span class="pill ok">Working</span></td><td>tests; Bangla &amp; Banglish checked live</td></tr>
+<tr><td>QDPA phased alerting with radius growth and pacing</td><td><span class="pill ok">Working</span></td><td>tests; live wave of 8 donors, 5→10 km</td></tr>
+<tr><td>Multi-donor pledges, confirmation, fulfilment, no over-commit</td><td><span class="pill ok">Working</span></td><td>16 simultaneous pledges test on both DBs; live flow</td></tr>
+<tr><td>Donor fatigue limits, quiet hours, opt-out, pause</td><td><span class="pill ok">Working</span></td><td>core tests</td></tr>
+<tr><td>Duplicate &amp; suspicious request flags (AI-3), review queue</td><td><span class="pill ok">Working</span></td><td>tests</td></tr>
+<tr><td>In-app notifications, bilingual</td><td><span class="pill ok">Working</span></td><td>tests; bell in browser</td></tr>
+<tr><td>Admin: overview, requests, fulfilment, policy, users, hospitals, audit</td><td><span class="pill ok">Working</span></td><td>tests; checked in browser</td></tr>
+<tr><td>Maps, hospital search, donor availability by distance</td><td><span class="pill ok">Working</span></td><td>checked in browser</td></tr>
+<tr><td>Web push</td><td><span class="pill part">Partial</span></td><td>server side proven by test; real phone not tried</td></tr>
+<tr><td>Demo donors (600 synthetic accounts)</td><td><span class="pill demo">Demo only</span></td><td>site-wide "demo data" banner; off in production</td></tr>
+<tr><td>Email notifications</td><td><span class="pill no">Not configured</span></td><td>code present; needs SMTP</td></tr>
+<tr><td>SMS</td><td><span class="pill no">Not included</span></td><td>no free provider; phone numbers shared after pledging instead</td></tr>
+<tr><td>Automated browser (end-to-end UI) tests</td><td><span class="pill no">Not started</span></td><td>UI flows checked by hand</td></tr>
+</tbody></table></div>
+
+<h2><span class="k">E</span>Backend, data and security</h2>
+<div class="prose">
+<p>FastAPI with SQLAlchemy and Alembic migrations, on SQLite for development and PostgreSQL for production. Domain rules live in a framework-free package (<code>roktoloop_core</code>) that the simulator reuses. A background worker inside the API runs QDPA, expiry and notification delivery, one transaction per request.</p>
+<ul>
+<li><strong>No over-commitment:</strong> pledging locks the request row (<code>SELECT … FOR UPDATE</code>), recounts and checks; a database constraint backs it up. Tested with 16 donors at once.</li>
+<li><strong>Privacy:</strong> donor locations snapped to 500 m and never shown; only distance bands leave the server. Phones are shared only between a requester and donors who pledged.</li>
+<li><strong>Security:</strong> Argon2 passwords; httpOnly SameSite session cookie; CSRF header; role checks; sessions revoked on password reset; per-visitor rate limits that cannot be spoofed through the proxy; API docs hidden in production; the app refuses to start in production without strong secrets.</li>
+</ul>
+</div>
+
+<h2><span class="k">F</span>AI, kept honest</h2>
+<div class="prose">
+<p>All three modules are explainable rules. No model is trained and no paid AI service is used.</p>
+<ul>
+<li><strong>AI-1</strong> reads a request message: blood group, bags, hospital (with short names and Bangla spellings), deadline, phone, urgency. It never guesses: "tonight" with no time is left for the user to fill.</li>
+<li><strong>AI-2</strong> orders eligible donors by arrival time, exact group before universal O−, with small boosts for verified and responsive donors, and stores the reasons.</li>
+<li><strong>AI-3</strong> scores likely duplicates and risky patterns. It flags for human review and never blocks anyone.</li>
+</ul>
+</div>
+
+<h2><span class="k">G</span>How QDPA works</h2>
+<ol class="flow prose">
+<li>A request is posted. The system finds compatible donors within the urgency's radius cap who are eligible (120 days since last donation) and allowed by their limits.</li>
+<li>Donors are ordered by estimated arrival time and the AI-2 rules.</li>
+<li>Wave size = bags still open (needed − confirmed − pending) × 1.5 ÷ the expected yes-rate, minus alerts still unanswered. The yes-rate starts at 10% and learns from this request.</li>
+<li>The first ring is 5 km; it grows until it holds enough fresh donors, up to 10/15/20 km by urgency.</li>
+<li>The next wave waits for a pacing interval that shrinks as the deadline nears.</li>
+<li>It stops the moment confirmed bags reach the need. If every bag is pledged but not yet confirmed, it pauses; a cancellation reopens it.</li>
+<li>At night (23:00–07:00) it waits for morning instead of waking donors or escalating, unless the deadline is sooner. If nobody is left, volunteers are alerted.</li>
+</ol>
+
+<h2><span class="k">H</span>Research result: QDPA in simulation</h2>
+<div class="prose">
+<p>The simulator runs the real QDPA code against two baselines on a synthetic month: a busy Dhaka area (3,000 donors, 15 requests a day) and a district town (700 donors, 2 a day), across assumed response rates and fatigue. These are simulation results under assumed donor behaviour, not real-world performance. Middle Dhaka scenario (confirm chance 15%, fatigue on):</p>
+</div>
+<div class="tbl"><table>
+<thead><tr><th>Policy</th><th class="num">Fill rate</th><th class="num">Alerts per filled request</th><th class="num">Median min to first yes</th><th class="num">Alerts per donor / month (p95)</th></tr></thead>
+<tbody>
+<tr><td>Broadcast 5 km</td><td class="num">0.58</td><td class="num">238</td><td class="num">13</td><td class="num">118</td></tr>
+<tr><td>Fixed rings 2/5/10 km</td><td class="num">0.83</td><td class="num">378</td><td class="num">34</td><td class="num">214</td></tr>
+<tr><td><strong>QDPA</strong></td><td class="num"><strong>0.89</strong></td><td class="num"><strong>51</strong></td><td class="num">69</td><td class="num">36</td></tr>
+<tr><td>QDPA + monthly cap of 6</td><td class="num">0.60</td><td class="num">46</td><td class="num">52</td><td class="num">6</td></tr>
+</tbody></table></div>
+<div class="prose">
+<ul>
+<li><strong>Fewer alerts:</strong> in Dhaka about 4–5× fewer than broadcast and 4–7× fewer than rings. In the small town the saving against broadcast is small.</li>
+<li><strong>Fill:</strong> QDPA fills the most requests when donors respond reasonably (15%). When they rarely respond (5%), fixed rings fill more, at 2–6× the alerts.</li>
+<li><strong>Cost:</strong> a slower first "yes" (about an hour vs 13–34 minutes), partly because night requests now wait for morning.</li>
+<li><strong>The 6-a-month cap is too strict</strong>: it costs 11–46 fill points. Sweep 6/10/15 for the final report.</li>
+</ul>
+<div class="callout"><strong>Correction made today.</strong> The baselines used to skip night-time donors without ever retrying, while QDPA now waits for morning. That would have overstated QDPA's advantage, so every policy now waits for morning. An ablation with the wait switched off reproduces the 25 Nov numbers exactly, so the change is fully explained.</div>
+</div>
+
+
+<h2><span class="k">I</span>Testing</h2>
+<div class="tbl"><table>
+<thead><tr><th>Suite</th><th>Command</th><th class="num">Result</th></tr></thead>
+<tbody>
+<tr><td>Backend on SQLite</td><td><code>python -m pytest -q</code></td><td class="num">106 passed</td></tr>
+<tr><td>Backend on PostgreSQL 18</td><td><code>TEST_DATABASE_URL=… pytest -q</code></td><td class="num">106 passed</td></tr>
+<tr><td>Migrations vs models</td><td><code>alembic check</code></td><td class="num">no drift</td></tr>
+<tr><td>Frontend types</td><td><code>npx tsc -b</code></td><td class="num">pass</td></tr>
+<tr><td>Frontend unit tests</td><td><code>npx vitest run</code></td><td class="num">16 passed</td></tr>
+<tr><td>Production build</td><td><code>npx vite build</code></td><td class="num">builds</td></tr>
+</tbody></table></div>
+<h3>Bugs found and fixed during the three days</h3>
+<div class="prose"><ul>
+<li>Demo accounts could not log in (the email check rejected <code>.test</code> addresses).</li>
+<li>AI-1 missed real hospital names ("enam medical", "ঢাকা মেডিকেলে").</li>
+<li>QDPA escalated every night-time request and woke volunteers.</li>
+<li>A password reset did not sign out stolen sessions.</li>
+<li>Behind the planned proxy, all visitors would have shared one rate limit.</li>
+<li>"11 with exactly O−" lost its blood group; three QDPA status codes showed raw; hospital choices had no screen-reader names; header buttons wrapped on phones; "1 bags".</li>
+<li>Five test-setup bugs, one type error, a stale SQL migration, and a simulator comparison that was unfair to the baselines.</li>
+</ul></div>
+
+<h2><span class="k">J</span>Free deployment plan</h2>
+<div class="tbl"><table>
+<thead><tr><th>Part</th><th>Service (free)</th><th>Limit that matters</th></tr></thead>
+<tbody>
+<tr><td>Website + <code>/api</code> proxy</td><td>Cloudflare Pages</td><td>500 builds/month; proxy uses the Workers free plan (100k requests/day)</td></tr>
+<tr><td>API + QDPA worker</td><td>Render free, Singapore</td><td>Sleeps after 15 min idle; 750 h/month covers one always-on service</td></tr>
+<tr><td>PostgreSQL</td><td>Supabase free, Singapore</td><td>500 MB; pauses after 7 days of low activity; use the IPv4 session pooler</td></tr>
+<tr><td>Keep the worker awake</td><td>cron-job.org or UptimeRobot</td><td>ping every 10 min</td></tr>
+<tr><td>Maps / push</td><td>OpenStreetMap + Leaflet; Web Push (VAPID)</td><td>no keys or accounts needed</td></tr>
+</tbody></table></div>
+<p class="prose">Neon was ruled out: its free compute always sleeps after 5 minutes and allows 100 CU-hours a month, which an always-polling worker would use up in about 17 days. <strong>Cost: none</strong>, within these limits, with no card on file. Configuration is ready in <code>render.yaml</code> and <code>frontend/functions/api/</code>.</p>
+
+<h2><span class="k">K</span>Still open</h2>
+<div class="prose"><ul>
+<li>Try web push on a real Android phone in Chrome.</li>
+<li>Set up email (optional) — or keep in-app + push + phone calls.</li>
+<li>Confirm defaults with the supervisor: 120-day interval, 5 km start, quiet hours, 2/day and 6/month alert caps.</li>
+<li>Run the simulation with 30 seeds for the final report (current runs use 3).</li>
+<li>Have the privacy policy and terms reviewed.</li>
+<li>GetLayers template was never received; the site uses RoktoLoop's own design.</li>
+<li>Automated end-to-end UI tests.</li>
+</ul></div>
+
+<h2><span class="k">L</span>Deployment readiness</h2>
+<ul class="check prose">
+<li class="done">All tests pass on SQLite and PostgreSQL; build succeeds</li>
+<li class="done">Production settings refuse weak or missing secrets</li>
+<li class="done">No secrets, databases or logs in git (scanned before each commit)</li>
+<li class="done">Migrations versioned and checked</li>
+<li class="done">Deployment config prepared; demo data off in production</li>
+<li>Free accounts created by you (Cloudflare, Render, Supabase, ping service, GitHub)</li>
+<li>Defaults and policy pages approved by the supervisor</li>
+<li>Your approval: <strong>"APPROVED — DEPLOY ROKTOLOOP"</strong></li>
+</ul>
+
+<footer>Generated from the project in <code>~/Downloads/rooktoloop</code>. Details: <code>docs/STATUS.md</code>, <code>docs/TESTING.md</code>, <code>docs/DEPLOYMENT.md</code>, <code>simulation/RESULTS.md</code>.</footer>
+</div>

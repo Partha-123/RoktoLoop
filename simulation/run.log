@@ -1,33 +1,33 @@
-dhaka  p=0.05 fat=0.00 broadcast  fill=0.51 alerts/filled=182.433 first=7.467 p95load=78.667 max=277.333
-dhaka  p=0.05 fat=0.00 rings      fill=0.66 alerts/filled= 295.1 first=22.0 p95load=113.667 max=246.667
+dhaka  p=0.05 fat=0.00 broadcast  fill=0.70 alerts/filled=164.433 first=12.833 p95load=102.667 max=315
+dhaka  p=0.05 fat=0.00 rings      fill=0.88 alerts/filled=309.667 first=31.167 p95load=145.667 max=326.667
 dhaka  p=0.05 fat=0.00 qdpa       fill=0.73 alerts/filled=83.233 first=100.033 p95load=45.333 max=130.667
 dhaka  p=0.05 fat=0.00 qdpa+fat   fill=0.27 alerts/filled=108.233 first=108.533 p95load=6 max=6.333
-dhaka  p=0.05 fat=0.03 broadcast  fill=0.32 alerts/filled= 361.5 first=9.5 p95load=95.333 max=307
-dhaka  p=0.05 fat=0.03 rings      fill=0.49 alerts/filled= 726.7 first=32.867 p95load=219 max=291
+dhaka  p=0.05 fat=0.03 broadcast  fill=0.39 alerts/filled= 405.8 first=18.033 p95load=138 max=434.667
+dhaka  p=0.05 fat=0.03 rings      fill=0.57 alerts/filled=874.933 first=40.033 p95load=313.667 max=393
 dhaka  p=0.05 fat=0.03 qdpa       fill=0.51 alerts/filled=149.467 first=129.367 p95load=64.667 max=170.333
 dhaka  p=0.05 fat=0.03 qdpa+fat   fill=0.25 alerts/filled= 116.5 first=103.133 p95load=6 max=6.333
-dhaka  p=0.15 fat=0.00 broadcast  fill=0.63 alerts/filled=141.167 first=4.9 p95load=75.667 max=282.667
-dhaka  p=0.15 fat=0.00 rings      fill=0.68 alerts/filled=138.033 first=18.8 p95load=66 max=176.667
+dhaka  p=0.15 fat=0.00 broadcast  fill=0.82 alerts/filled= 127.0 first=7.233 p95load=93.333 max=259
+dhaka  p=0.15 fat=0.00 rings      fill=0.91 alerts/filled=154.167 first=22.933 p95load=83 max=244
 dhaka  p=0.15 fat=0.00 qdpa       fill=0.94 alerts/filled=  34.5 first=35.2 p95load=25.333 max=78.333
 dhaka  p=0.15 fat=0.00 qdpa+fat   fill=0.65 alerts/filled=42.133 first=46.833 p95load=6 max=6.333
-dhaka  p=0.15 fat=0.03 broadcast  fill=0.48 alerts/filled= 217.0 first=6.4 p95load=89 max=313.667
-dhaka  p=0.15 fat=0.03 rings      fill=0.64 alerts/filled= 326.6 first=22.533 p95load=141.333 max=271
+dhaka  p=0.15 fat=0.03 broadcast  fill=0.58 alerts/filled= 238.5 first=12.8 p95load=118.333 max=420.333
+dhaka  p=0.15 fat=0.03 rings      fill=0.83 alerts/filled=377.933 first=34.033 p95load=214 max=364.333
 dhaka  p=0.15 fat=0.03 qdpa       fill=0.89 alerts/filled=  50.7 first=69.067 p95load=35.667 max=134
 dhaka  p=0.15 fat=0.03 qdpa+fat   fill=0.60 alerts/filled=  45.8 first=52.067 p95load=6 max=6.333
-town   p=0.05 fat=0.00 broadcast  fill=0.29 alerts/filled=82.867 first=13.4 p95load=18 max=43.667
-town   p=0.05 fat=0.00 rings      fill=0.54 alerts/filled=170.367 first=33.7 p95load=34 max=45
+town   p=0.05 fat=0.00 broadcast  fill=0.37 alerts/filled=84.967 first=19.467 p95load=22.333 max=60
+town   p=0.05 fat=0.00 rings      fill=0.72 alerts/filled= 153.1 first=37.8 p95load=41.333 max=57
 town   p=0.05 fat=0.00 qdpa       fill=0.64 alerts/filled=  88.7 first=79.667 p95load=22.333 max=49
 town   p=0.05 fat=0.00 qdpa+fat   fill=0.40 alerts/filled= 114.1 first=71.7 p95load=6 max=6
-town   p=0.05 fat=0.03 broadcast  fill=0.22 alerts/filled= 119.7 first=17.933 p95load=18.333 max=45.333
-town   p=0.05 fat=0.03 rings      fill=0.45 alerts/filled=223.767 first=35.2 p95load=37 max=46
+town   p=0.05 fat=0.03 broadcast  fill=0.25 alerts/filled=133.267 first=22.2 p95load=24 max=60.667
+town   p=0.05 fat=0.03 rings      fill=0.62 alerts/filled=197.933 first=39.6 p95load=45 max=58.667
 town   p=0.05 fat=0.03 qdpa       fill=0.51 alerts/filled=133.467 first=100.333 p95load=25.667 max=56
 town   p=0.05 fat=0.03 qdpa+fat   fill=0.36 alerts/filled= 123.6 first=84.4 p95load=6 max=6
-town   p=0.15 fat=0.00 broadcast  fill=0.46 alerts/filled=43.767 first=10.6 p95load=14.667 max=42.667
-town   p=0.15 fat=0.00 rings      fill=0.69 alerts/filled=  94.4 first=28.167 p95load=23.667 max=40
+town   p=0.15 fat=0.00 broadcast  fill=0.57 alerts/filled=  42.3 first=14.833 p95load=19.667 max=55.667
+town   p=0.15 fat=0.00 rings      fill=0.84 alerts/filled=  97.4 first=31.4 p95load=32.667 max=50.333
 town   p=0.15 fat=0.00 qdpa       fill=0.92 alerts/filled=36.667 first=34.1 p95load=15 max=46.667
 town   p=0.15 fat=0.00 qdpa+fat   fill=0.81 alerts/filled=  40.6 first=38.8 p95load=6 max=6
-town   p=0.15 fat=0.03 broadcast  fill=0.42 alerts/filled=  51.3 first=11.233 p95load=15 max=44
-town   p=0.15 fat=0.03 rings      fill=0.65 alerts/filled=110.167 first=27.9 p95load=26.667 max=41.667
+town   p=0.15 fat=0.03 broadcast  fill=0.47 alerts/filled=56.967 first=18.0 p95load=19.667 max=56.667
+town   p=0.15 fat=0.03 rings      fill=0.81 alerts/filled=115.767 first=34.7 p95load=36 max=52.667
 town   p=0.15 fat=0.03 qdpa       fill=0.88 alerts/filled=43.067 first=50.0 p95load=16.333 max=47
 town   p=0.15 fat=0.03 qdpa+fat   fill=0.77 alerts/filled=  43.6 first=40.067 p95load=6 max=6
-wrote simulation/results.csv in 418s
+wrote simulation/results.csv in 454s

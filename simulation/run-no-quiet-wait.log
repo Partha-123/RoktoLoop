@@ -1,0 +1,33 @@
+dhaka  p=0.05 fat=0.00 broadcast  fill=0.51 alerts/filled=182.433 first=7.467 p95load=78.667 max=277.333
+dhaka  p=0.05 fat=0.00 rings      fill=0.66 alerts/filled= 295.1 first=22.0 p95load=113.667 max=246.667
+dhaka  p=0.05 fat=0.00 qdpa       fill=0.48 alerts/filled=86.867 first=56.9 p95load=32.667 max=90.333
+dhaka  p=0.05 fat=0.00 qdpa+fat   fill=0.25 alerts/filled=115.533 first=59.667 p95load=6 max=6
+dhaka  p=0.05 fat=0.03 broadcast  fill=0.32 alerts/filled= 361.5 first=9.5 p95load=95.333 max=307
+dhaka  p=0.05 fat=0.03 rings      fill=0.49 alerts/filled= 726.7 first=32.867 p95load=219 max=291
+dhaka  p=0.05 fat=0.03 qdpa       fill=0.38 alerts/filled=125.533 first=70.8 p95load=39.667 max=109.667
+dhaka  p=0.05 fat=0.03 qdpa+fat   fill=0.23 alerts/filled= 125.2 first=70.033 p95load=6 max=6
+dhaka  p=0.15 fat=0.00 broadcast  fill=0.63 alerts/filled=141.167 first=4.9 p95load=75.667 max=282.667
+dhaka  p=0.15 fat=0.00 rings      fill=0.68 alerts/filled=138.033 first=18.8 p95load=66 max=176.667
+dhaka  p=0.15 fat=0.00 qdpa       fill=0.64 alerts/filled=36.067 first=16.033 p95load=18.667 max=54
+dhaka  p=0.15 fat=0.00 qdpa+fat   fill=0.59 alerts/filled=42.433 first=21.8 p95load=6 max=6
+dhaka  p=0.15 fat=0.03 broadcast  fill=0.48 alerts/filled= 217.0 first=6.4 p95load=89 max=313.667
+dhaka  p=0.15 fat=0.03 rings      fill=0.64 alerts/filled= 326.6 first=22.533 p95load=141.333 max=271
+dhaka  p=0.15 fat=0.03 qdpa       fill=0.61 alerts/filled=  43.7 first=22.733 p95load=21.667 max=71
+dhaka  p=0.15 fat=0.03 qdpa+fat   fill=0.56 alerts/filled=46.533 first=24.033 p95load=6 max=6
+town   p=0.05 fat=0.00 broadcast  fill=0.29 alerts/filled=82.867 first=13.4 p95load=18 max=43.667
+town   p=0.05 fat=0.00 rings      fill=0.54 alerts/filled=170.367 first=33.7 p95load=34 max=45
+town   p=0.05 fat=0.00 qdpa       fill=0.43 alerts/filled=93.433 first=45.367 p95load=16.333 max=37.333
+town   p=0.05 fat=0.00 qdpa+fat   fill=0.35 alerts/filled= 110.7 first=62.067 p95load=6 max=6
+town   p=0.05 fat=0.03 broadcast  fill=0.22 alerts/filled= 119.7 first=17.933 p95load=18.333 max=45.333
+town   p=0.05 fat=0.03 rings      fill=0.45 alerts/filled=223.767 first=35.2 p95load=37 max=46
+town   p=0.05 fat=0.03 qdpa       fill=0.40 alerts/filled=110.567 first=60.9 p95load=17.333 max=38
+town   p=0.05 fat=0.03 qdpa+fat   fill=0.30 alerts/filled=129.667 first=63.2 p95load=6 max=6
+town   p=0.15 fat=0.00 broadcast  fill=0.46 alerts/filled=43.767 first=10.6 p95load=14.667 max=42.667
+town   p=0.15 fat=0.00 rings      fill=0.69 alerts/filled=  94.4 first=28.167 p95load=23.667 max=40
+town   p=0.15 fat=0.00 qdpa       fill=0.65 alerts/filled=35.033 first=13.967 p95load=11 max=34.667
+town   p=0.15 fat=0.00 qdpa+fat   fill=0.60 alerts/filled=43.067 first=18.233 p95load=6 max=6
+town   p=0.15 fat=0.03 broadcast  fill=0.42 alerts/filled=  51.3 first=11.233 p95load=15 max=44
+town   p=0.15 fat=0.03 rings      fill=0.65 alerts/filled=110.167 first=27.9 p95load=26.667 max=41.667
+town   p=0.15 fat=0.03 qdpa       fill=0.63 alerts/filled=  44.8 first=21.733 p95load=13 max=34.667
+town   p=0.15 fat=0.03 qdpa+fat   fill=0.58 alerts/filled=46.367 first=18.433 p95load=6 max=6
+wrote simulation/results-no-quiet-wait.csv in 334s

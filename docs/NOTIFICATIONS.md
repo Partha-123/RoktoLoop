@@ -52,4 +52,4 @@ Checked before **every** alert (`fatigue.can_alert`):
 | Not eligible yet (last donation < 120 days ago) | skipped entirely | update last donation date |
 | Same request twice | never | — |
 
-Admins can change the defaults in Admin → Alert policy (stored in the database, audited). QDPA itself is the biggest protection: it alerts small groups in waves and stops when enough bags are confirmed, instead of alerting everyone at once. In simulation it sends about 4× fewer alerts per filled request than broadcasting (see `simulation/RESULTS.md`).
+Admins can change the defaults in Admin → Alert policy (stored in the database, audited). QDPA itself is the biggest protection: it alerts small groups in waves and stops when enough bags are confirmed, instead of alerting everyone at once. In simulation it sends about 4–5× fewer alerts per filled request than broadcasting in Dhaka (much less difference in a small town); see `simulation/RESULTS.md`.
