@@ -350,7 +350,11 @@
     "account": "Account",
     "language": "Language",
     "languageHint": "Notifications and emails use this language too.",
-    "saved": "Settings saved."
+    "saved": "Settings saved.",
+    "phonePrivacy": "Your phone number is shared only after a donor commits to a request.",
+    "locationDonor": "Your donor location is stored only as an area of about 500 m, never the exact point.",
+    "locationNone": "No donor location is saved for your account.",
+    "editLocation": "Change location and alerts"
   },
   "faq": {
     "title": "Frequently asked questions",
@@ -476,5 +480,23 @@
     "INVALID_POLICY": "One of the values is out of range.",
     "CONTRIB_NO_DONOR_PROFILE": "Create a donor profile first.",
     "NETWORK": "Can't reach the server. Check your connection."
+  },
+  "optionsMenu": {
+    "label": "Options menu",
+    "navigation": "Navigation",
+    "account": "Account & preferences",
+    "activity": "Activity",
+    "support": "Support",
+    "bloodRequests": "Blood requests",
+    "myProfile": "My profile & dashboard",
+    "editProfile": "Edit profile",
+    "privacyLocation": "Privacy & location",
+    "myRequests": "My blood requests",
+    "help": "Help & support",
+    "about": "About RoktoLoop",
+    "refresh": "Refresh page",
+    "close": "Close menu",
+    "loginFirst": "Log in first",
+    "unread": "{{count}} unread"
   }
 }

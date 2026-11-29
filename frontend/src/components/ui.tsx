@@ -77,8 +77,8 @@ export function PageHeader({ title, lead, children }: { title: string; lead?: st
     </div>
   );
 }
-export function Card({ children, className, as: As = "section" }: { children: ReactNode; className?: string; as?: "section" | "div" | "article" | "li" }) {
-  return <As className={cx("rounded-card border border-line bg-white p-5 sm:p-6", className)}>{children}</As>;
+export function Card({ children, className, id, as: As = "section" }: { children: ReactNode; className?: string; id?: string; as?: "section" | "div" | "article" | "li" }) {
+  return <As id={id} className={cx("rounded-card border border-line bg-white p-5 sm:p-6", className)}>{children}</As>;
 }
 export function Badge({ children, tone = "neutral" }: { children: ReactNode; tone?: "neutral" | "red" | "green" | "amber" | "teal" | "dark" }) {
   const t = { neutral: "bg-surface text-ink/80", red: "bg-brand-50 text-brand-700", green: "bg-green-50 text-ok", amber: "bg-amber-50 text-warn", teal: "bg-trust-50 text-trust-700", dark: "bg-ink text-white" }[tone];

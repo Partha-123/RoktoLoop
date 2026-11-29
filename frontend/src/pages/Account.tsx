@@ -6,7 +6,7 @@ import { useAuth } from "../lib/auth";
 import { useApi } from "../lib/useApi";
 import { bags, dateOnly, dateTime, hospitalName, num } from "../lib/format";
 import type { Funnel, Lang, Progress, RequestT } from "../lib/types";
-import { LangSwitch } from "../components/Layout";
+import { LangSwitch } from "../components/LangSwitch";
 import { Achievements, EligibilityPanel, PoolsCard, RegistryCard } from "./Features";
 import {
   BagProgress, Badge, BloodGroupPicker, Button, Card, Dialog, Empty, ErrorBox, errorText, Field, GroupBadge, Input,
@@ -222,7 +222,7 @@ export function Dashboard() {
           )}
         </Card>
 
-        <Card className="lg:col-span-2">
+        <Card id="requests" className="scroll-mt-24 lg:col-span-2">
           <h2 className="mb-4 text-lg font-semibold">{t("dash.myRequestsTitle")}</h2>
           {mine.loading ? <Loading /> : !mine.data?.length ? <Empty>{t("dash.noRequests")}</Empty> : (
             <ul className="grid gap-3 md:grid-cols-2">{mine.data.map((r) => (
@@ -415,7 +415,7 @@ export function Settings() {
         <p className="mb-3 text-sm text-muted">{t("settings.languageHint")}</p>
         <LangSwitch />
       </Card>
-      <Card>
+      <Card id="account" className="scroll-mt-24">
         <h2 className="mb-4 font-semibold">{t("settings.account")}</h2>
         <form className="flex flex-col gap-4" onSubmit={async (e) => { e.preventDefault(); setSaved(false); setErr(null); try { await api.patch("/api/auth/me", f); await refresh(); setSaved(true); } catch (x) { setErr(x); } }}>
           <Field label={t("auth.name")}>{(id) => <Input id={id} value={f.full_name} onChange={(e) => setF({ ...f, full_name: e.target.value })} />}</Field>
@@ -427,6 +427,15 @@ export function Settings() {
             <Button type="button" variant="ghost" onClick={async () => { await logout(); nav("/"); }}>{t("nav.logout")}</Button>
             <Button type="button" variant="ghost" onClick={async () => { await api.post("/api/auth/logout-all"); await refresh(); nav("/login"); }}>{t("nav.logoutAll")}</Button></div>
         </form>
+      </Card>
+      <Card id="privacy" className="mt-6 scroll-mt-24">
+        <h2 className="mb-3 font-semibold">{t("optionsMenu.privacyLocation")}</h2>
+        <p className="mb-2 text-sm text-muted">{t("settings.phonePrivacy")}</p>
+        <p className="mb-4 text-sm text-muted">{t(me?.is_donor ? "settings.locationDonor" : "settings.locationNone")}</p>
+        <div className="flex flex-wrap gap-2">
+          <LinkButton to="/donor/profile" variant="outline">{t(me?.is_donor ? "settings.editLocation" : "dash.becomeDonor")}</LinkButton>
+          <LinkButton to="/privacy" variant="ghost">{t("privacy.title")}</LinkButton>
+        </div>
       </Card>
     </Shell>
   );

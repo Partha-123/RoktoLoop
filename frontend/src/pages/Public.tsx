@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { useApi } from "../lib/useApi";
 import { num } from "../lib/format";
@@ -176,6 +177,7 @@ export function Contact() {
       <PageHeader title={t("contact.title")} lead={t("contact.lead")} />
       <div className="mb-4 rounded-card-sm bg-brand-600 px-5 py-4 text-lg font-semibold text-white">{t("contact.emergency")}</div>
       <Card><p className="text-muted">{t("contact.report")}</p></Card>
+      <p className="mt-4"><Link className="font-medium text-brand-600 underline" to="/faq">{t("faq.title")}</Link></p>
     </Shell>
   );
 }

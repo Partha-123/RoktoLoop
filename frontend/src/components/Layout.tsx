@@ -1,42 +1,33 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
+import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { useAuth } from "../lib/auth";
 import { api } from "../lib/api";
 import { num } from "../lib/format";
 import type { Lang } from "../lib/types";
+import { LangSwitch } from "./LangSwitch";
+import { OptionsMenu } from "./OptionsMenu";
 import { cx, Logo, Shell } from "./ui";
 
-export function LangSwitch({ dark }: { dark?: boolean }) {
-  const { i18n, t } = useTranslation();
-  const { setLang } = useAuth();
-  const cur = i18n.language as Lang;
-  return (
-    <div role="group" aria-label={t("lang.label")} className={cx("inline-flex rounded-full p-1 text-sm", dark ? "bg-white/10" : "bg-surface")}>
-      {(["bn", "en"] as Lang[]).map((l) => (
-        <button key={l} onClick={() => setLang(l)} aria-pressed={cur === l} lang={l}
-          className={cx("min-h-[36px] rounded-full px-3 font-medium transition",
-            cur === l ? (dark ? "bg-white text-ink" : "bg-white text-ink shadow-sm") : dark ? "text-white/70" : "text-ink/60")}>
-          {l === "bn" ? "বাংলা" : "English"}
-        </button>
-      ))}
-    </div>
-  );
-}
-
-function Bell() {
+/** Unread notifications, shared by the bell and the options menu. */
+function useUnread() {
   const { me } = useAuth();
-  const { i18n, t } = useTranslation();
   const loc = useLocation();
   const [unread, setUnread] = useState(0);
   useEffect(() => {
-    if (!me) return;
+    if (!me) { setUnread(0); return; }
     let alive = true;
     const load = () => api.get<{ unread: number }>("/api/notifications").then((r) => alive && setUnread(r.unread)).catch(() => {});
     load();
     const id = setInterval(load, 60000);
     return () => { alive = false; clearInterval(id); };
   }, [me, loc.pathname]);
+  return unread;
+}
+
+function Bell({ unread }: { unread: number }) {
+  const { me } = useAuth();
+  const { i18n, t } = useTranslation();
   if (!me) return null;
   return (
     <Link to="/notifications" className="relative grid h-11 w-11 place-items-center rounded-full hover:bg-surface" aria-label={`${t("nav.notifications")} (${unread})`}>
@@ -51,55 +42,14 @@ const NAV = [
   ["/how-it-works", "nav.howItWorks"], ["/donate-info", "nav.donate"],
 ] as const;
 
-function MenuOverlay({ open, onClose }: { open: boolean; onClose: () => void }) {
-  const { t } = useTranslation();
-  const { me, logout } = useAuth();
-  const nav = useNavigate();
-  useEffect(() => {
-    if (!open) return;
-    const k = (e: KeyboardEvent) => e.key === "Escape" && onClose();
-    document.addEventListener("keydown", k);
-    document.body.style.overflow = "hidden";
-    return () => { document.removeEventListener("keydown", k); document.body.style.overflow = ""; };
-  }, [open, onClose]);
-  if (!open) return null;
-  const items: [string, string][] = [["/", "nav.home"], ...(NAV as readonly (readonly [string, string])[]).map(([a, b]) => [a, b] as [string, string]), ...(me ? [["/dashboard", "nav.dashboard"], ["/settings", "nav.settings"]] as [string, string][] : [])];
-  if (me && (me.role === "admin" || me.role === "volunteer")) items.push(["/admin", "nav.admin"]);
-  return (
-    <div role="dialog" aria-modal="true" aria-label={t("nav.menu")} className="fixed inset-0 z-50 flex flex-col bg-ink text-white">
-      <Shell className="flex items-center justify-between py-4">
-        <Logo dark />
-        <button onClick={onClose} className="inline-flex min-h-[44px] items-center gap-2 rounded-control border border-white/20 px-4 text-xs font-medium uppercase tracking-wide text-white/80">✕ {t("nav.close")}</button>
-      </Shell>
-      <Shell className="flex-1 overflow-y-auto py-6">
-        <ul className="flex flex-col gap-1">
-          {items.map(([to, key], i) => (
-            <li key={to}>
-              <NavLink to={to} onClick={onClose} className="group flex items-baseline gap-4 py-2 text-3xl font-semibold tracking-tight sm:text-5xl">
-                <span className="text-base font-normal text-white/30 group-hover:text-[#FF6B7A]">0{i + 1}</span>
-                <span className="text-white/75 group-hover:text-white">{t(key)}</span>
-              </NavLink>
-            </li>
-          ))}
-        </ul>
-      </Shell>
-      <Shell className="flex flex-col gap-4 border-t border-white/10 py-5 sm:flex-row sm:items-center sm:justify-between">
-        <LangSwitch dark />
-        {me ? <button className="text-sm text-white/70 underline" onClick={async () => { await logout(); onClose(); nav("/"); }}>{t("nav.logout")}</button>
-          : <Link to="/login" onClick={onClose} className="text-sm text-white/80 underline">{t("nav.login")}</Link>}
-      </Shell>
-    </div>
-  );
-}
-
 function Header() {
   const { t } = useTranslation();
   const { me } = useAuth();
-  const [open, setOpen] = useState(false);
+  const unread = useUnread();
   return (
     <header className="sticky top-0 z-40 border-b border-line/80 bg-white/90 backdrop-blur">
       <Shell className="flex h-16 items-center justify-between gap-3">
-        <Link to="/" aria-label="RoktoLoop home"><Logo /></Link>
+        <Link to="/" aria-label="RoktoLoop home" className="max-[359px]:[&_span_span]:hidden"><Logo /></Link>
         <nav aria-label="Main" className="hidden xl:block">
           <ul className="flex items-center gap-6 text-sm font-medium">
             {NAV.map(([to, k]) => <li key={to}><NavLink to={to} className={({ isActive }) => cx("whitespace-nowrap py-2 hover:text-brand-600", isActive && "text-brand-600")}>{t(k)}</NavLink></li>)}
@@ -107,20 +57,16 @@ function Header() {
         </nav>
         <div className="flex items-center gap-1 sm:gap-2">
           <div className="hidden md:block"><LangSwitch /></div>
-          <Bell />
+          <Bell unread={unread} />
           {me ? (
             <Link to="/dashboard" className="hidden min-h-[44px] items-center whitespace-nowrap rounded-full px-3 text-sm font-medium hover:bg-surface sm:inline-flex">{t("nav.dashboard")}</Link>
           ) : (
             <Link to="/login" className="hidden min-h-[44px] items-center rounded-full px-3 text-sm font-medium hover:bg-surface sm:inline-flex">{t("nav.login")}</Link>
           )}
           <Link to="/requests/new" className="inline-flex min-h-[44px] items-center whitespace-nowrap rounded-full bg-brand-600 px-3 text-sm sm:px-4 font-semibold text-white hover:bg-brand-700">{t("nav.needBlood")}</Link>
-          <button onClick={() => setOpen(true)} aria-label={t("nav.menu")} aria-expanded={open}
-            className="grid h-11 w-11 place-items-center rounded-full hover:bg-surface xl:hidden">
-            <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden><path d="M4 6h16M4 12h16M4 18h16" /></svg>
-          </button>
+          <OptionsMenu unread={unread} />
         </div>
       </Shell>
-      <MenuOverlay open={open} onClose={() => setOpen(false)} />
     </header>
   );
 }
@@ -165,10 +111,25 @@ export function DemoBanner() {
   return <div className="bg-hope/20 px-4 py-2 text-center text-xs font-medium text-ink">{t("demoBanner")}</div>;
 }
 
+/** Scroll to #section links. Pages load data first, so keep aligning for a moment unless the user takes over. */
+function useHashScroll() {
+  const { hash, key } = useLocation();
+  useEffect(() => {
+    if (!hash) return;
+    const stop = () => { clearInterval(id); for (const e of ["wheel", "touchmove", "keydown"]) window.removeEventListener(e, stop); };
+    const go = () => document.getElementById(hash.slice(1))?.scrollIntoView({ block: "start" });
+    let n = 0;
+    const id = setInterval(() => { go(); if (++n >= 15) stop(); }, 150);
+    for (const e of ["wheel", "touchmove", "keydown"]) window.addEventListener(e, stop, { passive: true });
+    return stop;
+  }, [hash, key]);
+}
+
 export default function Layout({ children }: { children?: ReactNode }) {
   const { t } = useTranslation();
   const loc = useLocation();
-  useEffect(() => { window.scrollTo(0, 0); }, [loc.pathname]);
+  useEffect(() => { if (!loc.hash) window.scrollTo(0, 0); }, [loc.pathname]); // eslint-disable-line react-hooks/exhaustive-deps
+  useHashScroll();
   return (
     <div className="flex min-h-screen flex-col">
       <a href="#main" className="sr-only z-50 rounded-control bg-ink px-4 py-2 text-white focus:not-sr-only focus:fixed focus:left-4 focus:top-4">{t("skip")}</a>

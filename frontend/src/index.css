@@ -11,3 +11,8 @@
   input[type="number"] { -moz-appearance: textfield; }
 }
 .leaflet-container { font: inherit; }
+
+@keyframes rl-menu-in { from { opacity: 0; transform: translateY(-6px) scale(0.98); } }
+@keyframes rl-sheet-in { from { transform: translateY(24px); opacity: 0; } }
+.rl-menu { transform-origin: top right; animation: rl-menu-in 140ms ease-out; }
+.rl-menu-sheet { animation: rl-sheet-in 180ms ease-out; }
