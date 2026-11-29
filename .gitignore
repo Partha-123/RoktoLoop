@@ -20,3 +20,4 @@ START.sh
 .claude/
 .DS_Store
 *.tsbuildinfo
+.vercel

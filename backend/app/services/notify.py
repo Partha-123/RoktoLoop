@@ -77,7 +77,10 @@ def text_for(n: Notification, lang: str) -> tuple[str, str]:
 
 def _send_email(to: str, subject: str, body: str) -> str:
     if not settings.smtp_host:
-        log.info("[email skipped: SMTP not configured] to=%s subject=%s body=%s", to, subject, body)
+        if settings.is_prod:  # never log addresses or reset links in production
+            log.info("email skipped: SMTP not configured")
+        else:
+            log.info("[email skipped: SMTP not configured] to=%s subject=%s body=%s", to, subject, body)
         return "skipped"
     msg = EmailMessage()
     msg["From"], msg["To"], msg["Subject"] = settings.smtp_from, to, subject

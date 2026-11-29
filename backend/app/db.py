@@ -35,6 +35,11 @@ def make_engine(url: str):
         def _sqlite_begin(conn):
             conn.exec_driver_sql("BEGIN IMMEDIATE")
         return eng
+    if settings.serverless:
+        # Many short-lived instances behind a transaction pooler: let the pooler pool,
+        # and never use server-side prepared statements.
+        from sqlalchemy.pool import NullPool
+        return create_engine(url, poolclass=NullPool, connect_args={"prepare_threshold": None})
     return create_engine(url, pool_pre_ping=True, pool_size=5, max_overflow=5)
 
 

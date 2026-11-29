@@ -129,6 +129,8 @@ def client_ip(request: Request) -> str:
     arrives from the proxy, so the proxy forwards the real IP in X-RL-Client-IP together
     with a shared secret. The header is trusted only when that secret matches, so a
     visitor calling the API directly cannot spoof another IP."""
+    if settings.serverless:  # Vercel's edge overwrites this header; visitors cannot set it
+        return request.headers.get("x-real-ip", "?")[:64]
     secret = settings.proxy_secret
     if secret and hmac.compare_digest(request.headers.get("x-rl-proxy-secret", ""), secret):
         fwd = request.headers.get("x-rl-client-ip", "").strip()
@@ -137,9 +139,30 @@ def client_ip(request: Request) -> str:
     return request.client.host if request.client else "?"
 
 
+def shared_rate_check(key: str, limit: int, window_s: int) -> None:
+    """Fixed window counted in the database, so the limit holds across all
+    serverless instances. Keys are hashed: no IP address is stored."""
+    from sqlalchemy import text
+    from .db import SessionLocal
+    now = int(time.time())
+    hashed = hashlib.sha256((settings.phone_hash_salt + key).encode()).hexdigest()
+    with SessionLocal() as db:
+        n = db.execute(text(
+            "INSERT INTO rate_hits (key, window_start, hits) VALUES (:k, :w, 1) "
+            "ON CONFLICT (key, window_start) DO UPDATE SET hits = rate_hits.hits + 1 RETURNING hits"),
+            {"k": hashed, "w": now - now % window_s}).scalar_one()
+        db.commit()
+    if n > limit:
+        raise api_error(429, "RATE_LIMITED", retry_after=window_s - now % window_s)
+
+
 def rate_limit(name: str, limit: int, window_s: int):
     def dep(request: Request):
-        limiter.check(f"{name}:{client_ip(request)}", limit, window_s)
+        key = f"{name}:{client_ip(request)}"
+        if settings.serverless:
+            shared_rate_check(key, limit, window_s)
+        else:
+            limiter.check(key, limit, window_s)
     return dep
 
 

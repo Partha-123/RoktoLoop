@@ -282,6 +282,14 @@ class Setting(Base):
     updated_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
 
 
+class RateHit(Base):
+    """Shared rate-limit counters (serverless only). Old rows are purged by the tick."""
+    __tablename__ = "rate_hits"
+    key: Mapped[str] = mapped_column(String(64), primary_key=True)
+    window_start: Mapped[int] = mapped_column(Integer, primary_key=True)
+    hits: Mapped[int] = mapped_column(Integer, default=1)
+
+
 # ===================================================================== donations, cooldowns, badges
 class DonationType(Base):
     __tablename__ = "donation_types"

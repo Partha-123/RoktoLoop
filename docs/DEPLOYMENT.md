@@ -1,4 +1,23 @@
-# Deployment plan (free tier) — NOT DEPLOYED
+# Deployment
+
+## Current plan: Vercel + Supabase (prepared 29 Nov 2026, not live yet)
+
+| Part | Where | Notes |
+| --- | --- | --- |
+| Website | Vercel (static, `frontend/dist`) | `vercel.json` |
+| API | Vercel Function, Singapore (`api/index.py`, Python 3.14) | same address as the website, so no CORS or proxy is needed |
+| PostgreSQL | Supabase, connected through Vercel (`POSTGRES_URL`) | schema only through `alembic upgrade head` |
+| Alert worker | `GET /api/internal/tick` with `Authorization: Bearer CRON_SECRET`, called every minute by Supabase `pg_cron` | Vercel has no always-on process. Creating a request also runs one pass at once |
+
+Production refuses to start without `ROKTOLOOP_ENV=production`, PostgreSQL, `SECRET_KEY`, `PHONE_HASH_SALT` and (on Vercel) `CRON_SECRET`. Set `DEMO_MODE=false` and never run `seed_demo.py`.
+
+Every table has row-level security with no policies, because Supabase otherwise publishes the `public` schema through its data API. **A migration that adds a table must also enable RLS on it.** Rate limits are counted in the database because function instances share no memory.
+
+Vercel's Hobby plan is for personal, non-commercial use.
+
+---
+
+# Earlier plan: Cloudflare Pages + Render (not used)
 
 Nothing here has been deployed. Deployment waits for the explicit approval **"APPROVED — DEPLOY ROKTOLOOP"**. Free-tier facts were checked on 28 Nov 2026 from provider docs and recent reviews; providers change limits, so re-check each one on the day of deployment.
 

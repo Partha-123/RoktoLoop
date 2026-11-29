@@ -1,6 +1,6 @@
 # Testing
 
-All numbers below come from runs on 29 Nov 2026 (macOS, Python 3.14.2, Node 24, PostgreSQL 18.6): **149 backend tests pass on SQLite and on PostgreSQL, 22 frontend tests pass**, type check and build pass. Log: `logs/final-tests-2026-11-29.log`.
+All numbers below come from runs on 29 Nov 2026 (macOS, Python 3.14.2, Node 24, PostgreSQL 18.6): **156 backend tests pass on SQLite and on PostgreSQL, 22 frontend tests pass**, type check and build pass. The suite also passes at eight simulated times of day (`TEST_CLOCK_SHIFT_HOURS`). An earlier 149-test result was run only at night and hid one test that failed by day; the test was wrong and is fixed.
 
 ## Commands
 

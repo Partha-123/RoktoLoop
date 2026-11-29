@@ -66,6 +66,8 @@ def create(body: RequestIn, user: User = Depends(current_user), db: Session = De
                          source_text=body.source_text, language=body.language, now=now(),
                          confirm_not_duplicate=body.confirm_not_duplicate, product_type=body.product_type)
     db.commit()
+    from ..services.tick import after_create
+    after_create()
     return {**public_request(req), "risk_level": req.risk_level, "review_state": req.review_state}
 
 

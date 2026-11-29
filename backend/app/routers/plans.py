@@ -153,6 +153,17 @@ def new_code(pid: str, user: User = Depends(current_user), db: Session = Depends
     return {"invite_code": plan.invite_code}
 
 
+@router.get("/internal/tick")
+@router.post("/internal/tick")
+def tick(authorization: str = Header(default=""), x_cron_secret: str = Header(default="")):
+    """One pass of the background worker, for hosts without a long-running process."""
+    given = authorization[7:] if authorization.startswith("Bearer ") else x_cron_secret
+    if not settings.cron_secret or not hmac.compare_digest(given.encode(), settings.cron_secret.encode()):
+        raise api_error(404, "NOT_FOUND")
+    from ..services.tick import run_tick
+    return run_tick()
+
+
 @router.post("/internal/scheduler")
 def scheduler(x_cron_secret: str = Header(default="")):
     """For a free external cron (e.g. cron-job.org) when the in-process worker

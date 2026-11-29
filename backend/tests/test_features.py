@@ -435,6 +435,7 @@ def test_registry_reaches_further_respects_emergency_only_and_cooldown():
     cool.post("/api/donor/donations", json={"date": (bd_today() - timedelta(days=5)).isoformat()})
     rid = new_request(req, units=1, group="AB-", urgency="urgent").json()["id"]
     with SessionLocal() as db:
+        pol.save(db, {"fatigue_min_gap_minutes": 0})  # by day "reg" is alerted twice; the gap rule is not under test
         db.execute(update(DonorProfile).values(allow_critical_at_night=True))
         db.commit()
     run_due(SessionLocal, utcnow())

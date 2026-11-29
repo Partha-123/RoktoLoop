@@ -14,3 +14,15 @@ os.environ["SECRET_KEY"] = "test-secret-key-that-is-long-enough-123456"
 for _k in ("VAPID_PUBLIC_KEY", "VAPID_PRIVATE_KEY", "SMTP_HOST", "SMTP_USER", "SMTP_PASSWORD"):
     os.environ[_k] = ""
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+# TEST_CLOCK_SHIFT_HOURS=n shifts the app's clock, to prove tests do not depend on the hour they run at.
+_shift = float(os.environ.get("TEST_CLOCK_SHIFT_HOURS", "0"))
+if _shift:
+    from datetime import timedelta
+
+    import app.models as _m
+    _real = _m.utcnow
+    _m.utcnow = lambda: _real() + timedelta(hours=_shift)
+    import jwt as _jwt  # PyJWT reads the real clock; accept tokens issued on the shifted one
+    _decode = _jwt.decode
+    _jwt.decode = lambda *a, **k: _decode(*a, **{**k, "leeway": 48 * 3600})

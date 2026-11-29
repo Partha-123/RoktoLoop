@@ -84,9 +84,10 @@ def _dispatch() -> None:
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
-    init_db()
+    if not settings.is_prod:  # production schema comes only from Alembic
+        init_db()
     stop = asyncio.Event()
-    task = asyncio.create_task(worker_loop(stop)) if settings.worker_enabled else None
+    task = asyncio.create_task(worker_loop(stop)) if settings.worker_enabled and not settings.serverless else None
     yield
     stop.set()
     if task:
