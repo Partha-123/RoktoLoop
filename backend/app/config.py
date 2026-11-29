@@ -8,7 +8,7 @@ from pathlib import Path
 
 def _load_dotenv() -> None:
     env = Path(__file__).resolve().parents[1] / ".env"
-    if not env.exists():
+    if os.environ.get("VERCEL") or not env.exists():  # hosted: settings come only from the platform
         return
     for line in env.read_text().splitlines():
         line = line.strip()

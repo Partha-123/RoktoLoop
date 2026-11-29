@@ -60,3 +60,8 @@ def test_vercel_refuses_to_start_with_unsafe_config(missing):
     assert run(env).returncode == 0
     env[missing] = ""
     assert run(env).returncode != 0
+
+
+def test_root_requirements_match_backend():
+    root = Path(__file__).resolve().parents[2]
+    assert (root / "requirements.txt").read_text().split("\n", 1)[1] == (root / "backend/requirements.txt").read_text()

@@ -1,0 +1,18 @@
+# Allowlist: upload ONLY what the build needs. The Vercel CLI does not reliably honour
+# .gitignore. Deploy with deploy/vercel.sh, which also uploads from a clean git export.
+/*
+!/api
+!/backend
+!/frontend
+!/requirements.txt
+!/.python-version
+!/vercel.json
+/backend/*
+!/backend/app
+!/backend/roktoloop_core
+/frontend/node_modules
+/frontend/dist
+**/.env
+**/.env.*
+**/*.db*
+**/__pycache__
