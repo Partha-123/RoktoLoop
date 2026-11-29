@@ -2,6 +2,8 @@
 
 RoktoLoop uses one hospital table everywhere: the request form, hospital pages, the map, QDPA's hospital-centred matching, recurring plans, badges and the admin tools.
 
+The live site holds **2,923** facilities: a single-pass import merges 152 duplicates. The local figures below come from a database first filled by an older importer.
+
 ## What is in it (local import, 29 Nov 2026)
 
 | | Count |

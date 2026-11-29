@@ -1,6 +1,6 @@
 # Deployment
 
-## Current plan: Vercel + Supabase (prepared 29 Nov 2026, not live yet)
+## Current plan: Vercel + Supabase (live since 29 Nov 2026: https://roktoloop.vercel.app)
 
 | Part | Where | Notes |
 | --- | --- | --- |
@@ -12,6 +12,8 @@
 Production refuses to start without `ROKTOLOOP_ENV=production`, PostgreSQL, `SECRET_KEY`, `PHONE_HASH_SALT` and (on Vercel) `CRON_SECRET`. Set `DEMO_MODE=false` and never run `seed_demo.py`.
 
 Every table has row-level security with no policies, because Supabase otherwise publishes the `public` schema through its data API. **A migration that adds a table must also enable RLS on it.** Rate limits are counted in the database because function instances share no memory.
+
+**Deploy with `bash deploy/vercel.sh`, never `vercel deploy` from the working folder.** On 29 Nov 2026 a direct `vercel deploy` uploaded untracked private files to the owner's private Vercel storage, because the CLI did not apply `.gitignore`. Nothing was publicly reachable, and every generated secret was replaced.
 
 Vercel's Hobby plan is for personal, non-commercial use.
 

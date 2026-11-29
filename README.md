@@ -2,7 +2,9 @@
 
 A Bangladesh-first, bilingual (বাংলা / English) blood request coordination platform. A requester posts one request. RoktoLoop alerts nearby, eligible, compatible donors in paced waves (**QDPA**). Several donors can each commit 1–2 bags, and alerts stop as soon as every bag is confirmed.
 
-> Status: **local development build, not deployed.** See [`docs/STATUS.md`](docs/STATUS.md) for what is done, tested and still open.
+> **Live:** https://roktoloop.vercel.app · Status and limits: [`docs/STATUS.md`](docs/STATUS.md)
+>
+> Student project. Waiting periods and other medical defaults have **not** been medically reviewed. RoktoLoop does not give medical advice; in an emergency call 999 and contact the hospital blood bank.
 
 ## Quick start (macOS / Linux, all free)
 
@@ -27,7 +29,7 @@ Logs and test results are written to `logs/`. Your local admin login is in `logs
 | `simulation/` | Experiment 1: QDPA vs broadcast vs fixed rings |
 | `brand/` | Logo set and app icons |
 | `docs/` | Architecture, API, QDPA, multi-donor fulfilment, AI, notifications, testing, deployment, status, screenshots |
-| `render.yaml`, `frontend/functions/` | Free-tier deployment config (API on Render, website + `/api` proxy on Cloudflare Pages). **Not deployed** |
+| `vercel.json`, `api/`, `deploy/vercel.sh` | Production deployment on Vercel + Supabase |
 
 ## Databases
 
@@ -76,3 +78,11 @@ Tests never read real provider keys from `backend/.env`.
 ## Principles
 
 No fake features or invented statistics. Demo data is labelled. No paid services. Nothing is deployed without explicit approval.
+
+## Data licence
+
+Hospital data © OpenStreetMap contributors, available under the [ODbL 1.0](https://www.openstreetmap.org/copyright). It is not covered by this repository's code licence.
+
+## Security
+
+Please report vulnerabilities privately (see [SECURITY.md](SECURITY.md)), never in a public issue. Never commit `.env`, databases or logs. Deploy only with `deploy/vercel.sh`.
