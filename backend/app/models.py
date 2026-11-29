@@ -2,10 +2,10 @@
 from __future__ import annotations
 
 import uuid
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 
 from sqlalchemy import (
-    JSON, Boolean, CheckConstraint, DateTime, Float, ForeignKey, Index, Integer, String, Text, UniqueConstraint, text,
+    JSON, Boolean, CheckConstraint, Date, DateTime, Float, ForeignKey, Index, Integer, LargeBinary, String, Text, UniqueConstraint, text,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -76,6 +76,8 @@ class DonorProfile(Base):
     rare_emergency_only: Mapped[bool] = mapped_column(Boolean, default=False)
     rare_contact_channel: Mapped[str] = mapped_column(String(10), default="app")  # app | push | email
     updated_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, onupdate=utcnow)
+    # True when lat/lon is the centre of the area the donor chose, not a pin they placed.
+    loc_from_area: Mapped[bool] = mapped_column(Boolean, default=False)
     user: Mapped[User] = relationship(back_populates="donor")
     __table_args__ = (CheckConstraint(f"blood_group {BLOOD_GROUP_CHECK}", name="ck_donor_group"),
                       CheckConstraint("badge_visibility IN ('all','milestones','hidden')", name="ck_donor_badge_vis"),
@@ -115,9 +117,22 @@ class Hospital(Base):
     # Real logos only with the hospital's written permission (see docs/BADGES.md).
     logo_url: Mapped[str] = mapped_column(String(300), default="")
     logo_permission_note: Mapped[str] = mapped_column(String(300), default="")
+    # Structured location (locations.id). The text columns above stay for display and old clients.
+    division_id: Mapped[str | None] = mapped_column(ForeignKey("locations.id", name="fk_hospital_division"), nullable=True)
+    district_id: Mapped[str | None] = mapped_column(ForeignKey("locations.id", name="fk_hospital_district"), nullable=True, index=True)
+    upazila_id: Mapped[str | None] = mapped_column(ForeignKey("locations.id", name="fk_hospital_upazila"), nullable=True, index=True)
+    city_corporation_id: Mapped[str | None] = mapped_column(ForeignKey("locations.id", name="fk_hospital_city"), nullable=True, index=True)
+    thana_id: Mapped[str | None] = mapped_column(ForeignKey("locations.id", name="fk_hospital_thana"), nullable=True, index=True)
+    ward: Mapped[str] = mapped_column(String(40), default="")
+    ownership: Mapped[str] = mapped_column(String(12), default="")       # '' = unknown | government | private | ngo | other
+    postcode: Mapped[str] = mapped_column(String(10), default="")
+    emergency_phone: Mapped[str] = mapped_column(String(40), default="")
+    opening_hours: Mapped[str] = mapped_column(String(200), default="")
+    has_emergency: Mapped[bool | None] = mapped_column(Boolean, nullable=True)  # NULL = unknown
+    description: Mapped[str] = mapped_column(String(600), default="")
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
     updated_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
-    __table_args__ = (Index("ix_hospital_geo", "lat", "lon"), Index("ix_hospital_district", "district"),
+    __table_args__ = (Index("ix_hospital_type", "facility_type"), Index("ix_hospital_geo", "lat", "lon"), Index("ix_hospital_district", "district"),
                       Index("ix_hospital_admin", "division", "district", "upazila"),
                       Index("ix_hospital_active_ver", "is_active", "verification"),
                       Index("ix_hospital_name", "name_en"))
@@ -423,3 +438,97 @@ class PoolMember(Base):
     __table_args__ = (CheckConstraint("status IN ('invited','requested','active','paused','left','declined')",
                                       name="ck_pool_status"),
                       Index("ix_pool_donor", "donor_id", "status"))
+
+
+# ===================================================================== locations & profiles
+class Location(Base):
+    """One place in Bangladesh. The tree is flexible: see roktoloop_core/locations.py."""
+    __tablename__ = "locations"
+    id: Mapped[str] = mapped_column(String(80), primary_key=True)  # stable: BBS code or source id
+    level: Mapped[str] = mapped_column(String(20))
+    parent_id: Mapped[str | None] = mapped_column(ForeignKey("locations.id"), nullable=True, index=True)
+    name_en: Mapped[str] = mapped_column(String(120))
+    name_bn: Mapped[str] = mapped_column(String(120), default="")
+    aliases: Mapped[list] = mapped_column(JSON, default=list)
+    search_key: Mapped[str] = mapped_column(String(600), default="")
+    # Ancestors (itself included), so filters never walk the tree.
+    division_id: Mapped[str | None] = mapped_column(String(80), nullable=True)
+    district_id: Mapped[str | None] = mapped_column(String(80), nullable=True, index=True)
+    upazila_id: Mapped[str | None] = mapped_column(String(80), nullable=True, index=True)
+    city_corporation_id: Mapped[str | None] = mapped_column(String(80), nullable=True, index=True)
+    lat: Mapped[float | None] = mapped_column(Float, nullable=True)
+    lon: Mapped[float | None] = mapped_column(Float, nullable=True)
+    postcode: Mapped[str] = mapped_column(String(10), default="")
+    source: Mapped[str] = mapped_column(String(20))       # bbs | portal | compiled | geonames | osm | admin | community
+    source_ref: Mapped[str] = mapped_column(String(80), default="")
+    verification: Mapped[str] = mapped_column(String(10))  # official | compiled | osm | approved
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True)
+    locked: Mapped[bool] = mapped_column(Boolean, default=False)  # edited by an admin: dataset updates skip it
+    batch_id: Mapped[str | None] = mapped_column(String(36), nullable=True, index=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+    __table_args__ = (
+        CheckConstraint("level IN ('division','district','upazila','city_corporation','thana','municipality','union',"
+                        "'ward','village','area','post_office')", name="ck_location_level"),
+        CheckConstraint("verification IN ('official','compiled','osm','approved')", name="ck_location_verification"),
+        Index("ix_location_level_parent", "level", "parent_id"), Index("ix_location_name", "name_en"))
+
+
+class CustomLocation(Base):
+    """A place typed by a user. Private to them; never part of the official list unless an admin approves it."""
+    __tablename__ = "custom_locations"
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=uid)
+    user_id: Mapped[str] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    level: Mapped[str] = mapped_column(String(20))        # village | area | ward | union | municipality | thana
+    name: Mapped[str] = mapped_column(String(120))
+    parent_id: Mapped[str] = mapped_column(ForeignKey("locations.id"), index=True)  # deepest known official place
+    postcode: Mapped[str] = mapped_column(String(10), default="")
+    status: Mapped[str] = mapped_column(String(10), default="pending", index=True)  # pending | approved | linked | rejected
+    location_id: Mapped[str | None] = mapped_column(ForeignKey("locations.id"), nullable=True)
+    reviewed_by: Mapped[str | None] = mapped_column(String(36), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+    reviewed_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    __table_args__ = (CheckConstraint("status IN ('pending','approved','linked','rejected')", name="ck_custom_status"),)
+
+
+class UserProfile(Base):
+    """Personal profile. Private to its owner; see routers/profile.py for what others can see."""
+    __tablename__ = "user_profiles"
+    user_id: Mapped[str] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
+    username: Mapped[str | None] = mapped_column(String(20), unique=True, nullable=True)
+    birth_date: Mapped[date | None] = mapped_column(Date, nullable=True)
+    gender: Mapped[str] = mapped_column(String(12), default="")
+    bio: Mapped[str] = mapped_column(String(300), default="")
+    photo: Mapped[bytes | None] = mapped_column(LargeBinary, nullable=True, deferred=True)
+    photo_type: Mapped[str] = mapped_column(String(20), default="")
+    division_id: Mapped[str | None] = mapped_column(ForeignKey("locations.id"), nullable=True, index=True)
+    district_id: Mapped[str | None] = mapped_column(ForeignKey("locations.id"), nullable=True, index=True)
+    upazila_id: Mapped[str | None] = mapped_column(ForeignKey("locations.id"), nullable=True, index=True)
+    city_corporation_id: Mapped[str | None] = mapped_column(ForeignKey("locations.id"), nullable=True, index=True)
+    thana_id: Mapped[str | None] = mapped_column(ForeignKey("locations.id"), nullable=True, index=True)
+    municipality_id: Mapped[str | None] = mapped_column(ForeignKey("locations.id"), nullable=True, index=True)
+    union_id: Mapped[str | None] = mapped_column(ForeignKey("locations.id"), nullable=True, index=True)
+    ward_id: Mapped[str | None] = mapped_column(ForeignKey("locations.id"), nullable=True, index=True)
+    village_id: Mapped[str | None] = mapped_column(ForeignKey("locations.id"), nullable=True, index=True)
+    area_id: Mapped[str | None] = mapped_column(ForeignKey("locations.id"), nullable=True, index=True)
+    custom_location_id: Mapped[str | None] = mapped_column(ForeignKey("custom_locations.id", ondelete="SET NULL"), nullable=True)
+    postcode: Mapped[str] = mapped_column(String(10), default="")
+    # What other logged-in users may see on the public donor page (phone, email and address: never).
+    show_photo: Mapped[bool] = mapped_column(Boolean, default=False)
+    show_district: Mapped[bool] = mapped_column(Boolean, default=False)
+    show_bio: Mapped[bool] = mapped_column(Boolean, default=False)
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+    __table_args__ = (CheckConstraint("gender IN ('','female','male','other','no_answer')", name="ck_profile_gender"),)
+
+
+class ImportBatch(Base):
+    """One admin bulk import, so it can be reviewed and rolled back."""
+    __tablename__ = "import_batches"
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=uid)
+    kind: Mapped[str] = mapped_column(String(12))  # locations | hospitals
+    actor_id: Mapped[str] = mapped_column(String(36))
+    source: Mapped[str] = mapped_column(String(200), default="")
+    summary: Mapped[dict] = mapped_column(JSON, default=dict)
+    created_ids: Mapped[list] = mapped_column(JSON, default=list)
+    rolled_back_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)

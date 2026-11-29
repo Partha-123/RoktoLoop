@@ -34,7 +34,7 @@ describe("OptionsMenu", () => {
   });
   it.each([
     ["Home", "/"], ["Find donors", "/find-donors"], ["Blood requests", "/requests"], ["Hospitals", "/hospitals"], ["Donor profile", "/donor/profile"],
-    ["My profile & dashboard", "/dashboard"], ["Edit profile", "/settings#account"], ["Settings", "/settings"], ["Privacy & location", "/settings#privacy"],
+    ["My profile", "/profile"], ["Edit profile", "/profile#edit"], ["Dashboard", "/dashboard"], ["Settings", "/settings"], ["Privacy & location", "/settings#privacy"],
     ["Notifications", "/notifications"], ["My blood requests", "/dashboard#requests"],
     ["Help & support", "/contact"], ["How it works", "/how-it-works"], ["Donation info", "/donate-info"], ["About RoktoLoop", "/about"],
   ])("%s goes to %s and closes the menu", (name, to) => {
@@ -81,8 +81,8 @@ describe("OptionsMenu", () => {
   });
   it("marks exactly one current item, section links included", () => {
     expect(isCurrent("/settings", "/settings", "")).toBe(true);
-    expect(isCurrent("/settings", "/settings", "#account")).toBe(false);
-    expect(isCurrent("/settings#account", "/settings", "#account")).toBe(true);
+    expect(isCurrent("/profile", "/profile", "#edit")).toBe(false);
+    expect(isCurrent("/profile#edit", "/profile", "#edit")).toBe(true);
     expect(isCurrent("/requests", "/requests/abc", "")).toBe(true);
     expect(isCurrent("/", "/about", "")).toBe(false);
     fireEvent.click(setup("/dashboard#requests"));

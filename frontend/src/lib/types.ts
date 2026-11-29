@@ -10,7 +10,8 @@ export interface HospitalT {
   id: string; name_en: string; name_bn: string; area: string; district: string; address?: string; phone?: string;
   lat: number; lon: number; verified: boolean; has_blood_bank?: boolean; source?: string; open_requests?: number;
   division?: string; upazila?: string; type?: string; verification?: string; coords_approx?: boolean; distance_km?: number;
-  website?: string; licence?: string; is_active?: boolean;
+  website?: string; ownership?: string; postcode?: string; emergency_phone?: string; opening_hours?: string; has_emergency?: boolean | null;
+  description?: string; ward?: string; updated_at?: string; aliases?: string[]; licence?: string; is_active?: boolean;
   badge?: { monogram: string; hue: number; accent_hue: number; pattern: string; logo_url: string | null };
 }
 export interface Progress {

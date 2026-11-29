@@ -46,3 +46,12 @@ The dev database was backed up to `logs/roktoloop-before-features-2026-11-29.db`
 * The old policy value `eligibility_interval_days` is no longer used (replaced by `cooldown_rules`).
 
 **Rollback.** `alembic downgrade b216e0683cd5` drops only what this revision added. Old data is untouched; checked on PostgreSQL.
+
+## d52f8c1ab7e4: locations and profiles
+
+Non-destructive. New tables `locations` (self-referencing tree, stable ids, ancestor columns, indexes on name, level +
+parent, parent, district, upazila, city), `custom_locations`, `user_profiles` (one per user, ten indexed location foreign
+keys), `import_batches`. New columns on `hospitals` (five location foreign keys, ownership, postcode, emergency phone,
+opening hours, emergency service, ward, description) and `donor_profiles.loc_from_area`. Row-level security is on for
+every new table. New columns keep server defaults so the previous release keeps working during a rollout.
+PostGIS is still not needed: filters use indexed ids and distance uses the indexed bounding box.

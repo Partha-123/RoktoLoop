@@ -80,6 +80,8 @@ def put_profile(body: ProfileIn, user: User = Depends(current_user), db: Session
     if p is None:
         p = DonorProfile(user_id=user.id, blood_group=body.blood_group, lat=lat, lon=lon)
         db.add(p)
+    elif abs(p.lat - lat) > 0.003 or abs(p.lon - lon) > 0.003:
+        p.loc_from_area = False  # the donor placed a pin: it no longer follows the address
     if p.blood_group != body.blood_group and p.rare_registry and body.blood_group not in elig.programme(db)["rare_groups"]:
         p.rare_registry, p.rare_registry_since = False, None  # registry is only for rare groups
     if p.blood_group != body.blood_group:

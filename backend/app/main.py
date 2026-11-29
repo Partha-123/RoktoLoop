@@ -16,7 +16,9 @@ from roktoloop_core.contributions import ContributionError
 
 from .config import settings
 from .db import SessionLocal, init_db
-from .routers import admin, admin_extra, auth, donors, me, notifications, plans, public, requests
+from .routers import (
+    admin, admin_extra, admin_places, auth, donors, locations, me, notifications, plans, profile, public, requests,
+)
 from .services.alerting import run_due
 from .services.notify import dispatch_pending
 
@@ -33,7 +35,8 @@ STATUS_FOR = {
     "UNKNOWN_DONATION_TYPE": 422, "PLAN_INTERVAL_OUT_OF_RANGE": 422, "PLAN_LEAD_OUT_OF_RANGE": 422,
     "PLAN_START_OUT_OF_RANGE": 422, "PLAN_END_BEFORE_START": 422, "DONATION_DATE_IN_FUTURE": 422,
     "DONATION_DATE_TOO_OLD": 422, "HOSPITAL_NAME_TOO_SHORT": 422, "UNKNOWN_DISTRICT": 422,
-    "LOCATION_REQUIRED": 422, "INVALID_ACTION": 422, "SELF_REPORTED_CANNOT_EARN_BADGES": 422,
+    "LOCATION_REQUIRED": 422, "LOCATION_UNKNOWN": 422, "LOCATION_MISMATCH": 422, "LOCATION_EXCLUSIVE": 422,
+    "LOCATION_BAD_PARENT": 422, "IMPORT_UNREADABLE": 422, "IMPORT_TOO_LARGE": 413, "INVALID_ACTION": 422, "SELF_REPORTED_CANNOT_EARN_BADGES": 422,
 }
 
 
@@ -133,7 +136,7 @@ async def unhandled(_: Request, e: Exception):
 
 
 for r in (public.router, auth.router, donors.router, me.router, requests.router, plans.router, notifications.router,
-          admin.router, admin_extra.router):
+          admin.router, admin_extra.router, locations.router, profile.router, admin_places.router):
     app.include_router(r)
 
 # Production: serve the built React app from the same origin (one free web service).

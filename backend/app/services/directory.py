@@ -11,10 +11,10 @@ from sqlalchemy.orm import Session
 
 from roktoloop_core.contributions import ContributionError
 from roktoloop_core.geo import haversine_km
-from roktoloop_core.hospitals import FACILITY_TYPES, query_terms, search_key
+from roktoloop_core.hospitals import FACILITY_TYPES, NOT_HOSPITALS, query_terms, search_key
 
 from ..models import (
-    AuditLog, BadgeAward, BloodRequest, DonationRecord, Hospital, RecurringPlan, User,
+    AuditLog, BadgeAward, BloodRequest, DonationRecord, Hospital, Location, RecurringPlan, User,
 )
 from .matching import bbox
 from .notify import notify
@@ -36,7 +36,8 @@ def card(h: Hospital, km: float | None = None) -> dict:
     d = {"id": h.id, "name_en": h.name_en, "name_bn": h.name_bn, "area": h.area, "district": h.district,
          "upazila": h.upazila, "division": h.division, "type": h.facility_type, "verification": h.verification,
          "verified": h.verification == "verified", "lat": round(h.lat, 5), "lon": round(h.lon, 5),
-         "coords_approx": h.coords_approx}
+         "coords_approx": h.coords_approx, "ownership": h.ownership, "has_blood_bank": h.has_blood_bank,
+         "has_emergency": h.has_emergency, "phone": h.phone, "address": h.address, "source": h.source}
     if km is not None:
         d["distance_km"] = round(km, 1)
     return d
@@ -44,7 +45,8 @@ def card(h: Hospital, km: float | None = None) -> dict:
 
 def search(db: Session, *, q: str = "", division: str = "", district: str = "", upazila: str = "",
            facility_type: str = "", near: tuple[float, float] | None = None, offset: int = 0,
-           limit: int = 20, ids: list[str] | None = None) -> dict:
+           limit: int = 20, ids: list[str] | None = None, location: str = "", ownership: str = "", kind: str = "",
+           blood_bank: bool = False, emergency: bool = False, verified: bool = False, sort: str = "") -> dict:
     stmt = select(Hospital).where(*listed())
     if ids is not None:
         stmt = stmt.where(Hospital.id.in_(ids[:20]))
@@ -57,6 +59,23 @@ def search(db: Session, *, q: str = "", division: str = "", district: str = "", 
     for col, val in ((Hospital.division, division), (Hospital.district, district), (Hospital.upazila, upazila)):
         if val:
             stmt = stmt.where(col == val)
+    if location:
+        x = db.get(Location, location)
+        if x is None or x.level not in ("division", "district", "upazila", "city_corporation", "thana"):
+            return {"items": [], "has_more": False, "total": 0}
+        stmt = stmt.where(getattr(Hospital, f"{x.level}_id") == location)
+    if ownership:
+        stmt = stmt.where(Hospital.ownership == ownership)
+    if kind == "hospital":
+        stmt = stmt.where(Hospital.facility_type.not_in(NOT_HOSPITALS))
+    elif kind == "other":
+        stmt = stmt.where(Hospital.facility_type.in_(NOT_HOSPITALS))
+    if blood_bank:
+        stmt = stmt.where(Hospital.has_blood_bank.is_(True))
+    if emergency:
+        stmt = stmt.where(Hospital.has_emergency.is_(True))
+    if verified:
+        stmt = stmt.where(Hospital.verification == "verified")
     if facility_type:
         stmt = stmt.where(Hospital.facility_type == facility_type)
     if near:
@@ -71,14 +90,21 @@ def search(db: Session, *, q: str = "", division: str = "", district: str = "", 
                 break
         rows.sort(key=lambda r: r[1])
         page = rows[offset:offset + limit]
-        return {"items": [card(h, km) for h, km in page], "has_more": len(rows) > offset + limit}
+        return {"items": [card(h, km) for h, km in page], "has_more": len(rows) > offset + limit, "total": len(rows)}
     order = [Hospital.verification != "verified"]
     if q.strip():  # names that start with the query, then shorter (more specific) names first
         order.append(~Hospital.search_key.like(f"{query_terms(q)[0]}%"))
         order.append(func.length(Hospital.name_en))
-    order += [Hospital.facility_type == "clinic", Hospital.name_en]
+    if sort == "name":
+        order = []
+    elif sort == "updated":
+        order = [Hospital.updated_at.desc()]
+    order += [Hospital.facility_type == "clinic", Hospital.name_en, Hospital.id]
+    if sort == "name":
+        order = [Hospital.name_en, Hospital.id]
+    total = db.scalar(select(func.count()).select_from(stmt.subquery()))
     page = list(db.scalars(stmt.order_by(*order).offset(offset).limit(limit + 1)))
-    return {"items": [card(h) for h in page[:limit]], "has_more": len(page) > limit}
+    return {"items": [card(h) for h in page[:limit]], "has_more": len(page) > limit, "total": total}
 
 
 def areas(db: Session) -> list[dict]:
@@ -149,7 +175,8 @@ def suggest(db: Session, *, user: User, name: str, district: str, lat: float | N
         lat, lon = centre
     division = db.scalar(select(Hospital.division).where(Hospital.district == district, Hospital.division != "")
                          .limit(1)) or ""
-    h = Hospital(name_en=name[:200], name_bn=name_bn[:200], district=district, division=division, lat=lat, lon=lon,
+    loc = db.scalar(select(Location).where(Location.level == "district", Location.name_en == district))
+    h = Hospital(district_id=loc.id if loc else None, division_id=loc.parent_id if loc else None, name_en=name[:200], name_bn=name_bn[:200], district=district, division=division, lat=lat, lon=lon,
                  source="community", verification="suggested", verified=False, coords_approx=approx,
                  suggested_by=user.id, created_at=now, updated_at=now, facility_type="hospital")
     refresh_key(h)

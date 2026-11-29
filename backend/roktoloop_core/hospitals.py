@@ -11,7 +11,11 @@ from difflib import SequenceMatcher
 from .geo import haversine_km
 
 FACILITY_TYPES = ("govt_medical_college", "district_hospital", "upazila_health_complex", "specialized",
-                  "private_hospital", "hospital", "clinic", "diagnostic", "blood_bank")
+                  "private_hospital", "hospital", "clinic", "diagnostic", "blood_bank",
+                  "general_hospital", "medical_college", "community_clinic", "specialized_clinic", "emergency_center")
+# Not every healthcare facility is a hospital.
+NOT_HOSPITALS = ("clinic", "diagnostic", "blood_bank", "community_clinic", "specialized_clinic", "emergency_center")
+OWNERSHIP = ("government", "private", "ngo", "other")
 VERIFICATION = ("imported", "suggested", "verified", "rejected", "merged")
 
 # ---------------------------------------------------------------- search keys
@@ -72,6 +76,23 @@ def query_terms(q: str) -> tuple[str, str]:
 
 
 # ---------------------------------------------------------------- classification
+_SPECIAL = ("eye ", "eye-", "chakkhu", "cardiac", "heart ", "cancer", "kidney", "dialysis", "orthop", "dental", "burn ",
+            "maternity", "mother and child", "children", "shishu", "mental", "চক্ষু", "শিশু", "হার্ট", "ক্যান্সার", "কিডনি",
+            "মাতৃসদন")
+
+
+def ownership(tags: dict[str, str], facility_type: str) -> str:
+    """Only what the source states. Upazila health complexes are government by definition."""
+    t = tags.get("operator:type", "")
+    if t in ("government", "public") or facility_type in ("govt_medical_college", "upazila_health_complex"):
+        return "government"
+    if t == "private":
+        return "private"
+    if t in ("ngo", "charitable", "religious", "community"):
+        return "ngo"
+    return "other" if t else ""
+
+
 def classify(tags: dict[str, str]) -> str:
     """Facility type from OSM tags and the name. Government is only claimed when
     the name or the operator tag says so."""
@@ -84,14 +105,25 @@ def classify(tags: dict[str, str]) -> str:
         return "diagnostic"
     if "upazila health complex" in name or "uhc" == name.strip() or "উপজেলা স্বাস্থ্য কমপ্লেক্স" in name:
         return "upazila_health_complex"
+    if "community clinic" in name or "কমিউনিটি ক্লিনিক" in name or "community health" in name:
+        return "community_clinic"
     if "medical college" in name and gov:
         # Many private hospitals are also called "... Medical College Hospital",
         # so the name alone never makes it government.
         return "govt_medical_college"
+    if "medical college" in name and "hospital" in name:
+        return "medical_college"  # ownership unknown
     if "district hospital" in name or "sadar hospital" in name or "জেলা হাসপাতাল" in name or "সদর হাসপাতাল" in name:
         return "district_hospital"
     if "institute" in name or "specialized" in name or "specialised" in name or "ইনস্টিটিউট" in name:
         return "specialized"
+    special = any(w in name for w in _SPECIAL)
+    if special and (tags.get("amenity") == "clinic" or "clinic" in name):
+        return "specialized_clinic"
+    if special and "hospital" in name:
+        return "specialized"
+    if "general hospital" in name or "জেনারেল হাসপাতাল" in name:
+        return "general_hospital"
     if tags.get("amenity") == "clinic" or hc == "clinic" or "clinic" in name or "ক্লিনিক" in name:
         return "clinic"
     if tags.get("operator:type") == "private":

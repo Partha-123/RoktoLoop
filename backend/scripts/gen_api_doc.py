@@ -11,7 +11,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from fastapi.routing import APIRoute  # noqa: E402
 
 from app.main import app  # noqa: E402,F401  (registers everything)
-from app.routers import admin, admin_extra, auth, donors, me, notifications, plans, public, requests  # noqa: E402
+from app.routers import (  # noqa: E402
+    admin, admin_extra, admin_places, auth, donors, locations, me, notifications, plans, profile, public, requests,
+)
 
 
 def calls(dep) -> list:
@@ -26,8 +28,8 @@ def who(route: APIRoute) -> str:
     roles = [getattr(c, "roles", None) for c in calls(route.dependant) if getattr(c, "roles", None)]
     if roles:
         return " or ".join(sorted(set().union(*roles)))
-    if route.path == "/api/internal/scheduler":
-        return "cron (X-Cron-Secret header; off unless CRON_SECRET is set)"
+    if route.path.startswith("/api/internal/"):
+        return "cron (secret header; off unless CRON_SECRET is set)"
     if any("current_user" in n for n in names):
         return "logged in"
     if any("optional_user" in n for n in names):
@@ -36,7 +38,8 @@ def who(route: APIRoute) -> str:
 
 
 rows = defaultdict(list)
-for r in [x for m in (public, auth, donors, me, requests, plans, notifications, admin, admin_extra) for x in m.router.routes]:
+for r in [x for m in (public, auth, donors, me, requests, plans, notifications, locations, profile, admin, admin_extra,
+                        admin_places) for x in m.router.routes]:
     if isinstance(r, APIRoute) and r.path.startswith("/api"):
         for m in sorted(r.methods - {'HEAD'}):
             rows[(r.tags or ["other"])[0]].append((m, r.path, r.name.replace("_", " ").capitalize(), who(r)))

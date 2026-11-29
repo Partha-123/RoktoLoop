@@ -14,7 +14,7 @@ from roktoloop_core.cooldown import dhaka_date
 
 from ..db import get_db
 from ..models import (
-    BloodRequest, DonationRecord, DonorAlert, DonorProfile, PlanCycle, PoolMember, RecurringPlan, User, utcnow,
+    BloodRequest, DonationRecord, DonorAlert, DonorProfile, Location, PlanCycle, PoolMember, RecurringPlan, User, UserProfile, utcnow,
 )
 from ..security import api_error, current_user, rate_limit, require_csrf
 from ..services import donations as dn
@@ -161,8 +161,8 @@ def badge_definitions(db: Session = Depends(get_db)):
 @router.get("/donors/{public_id}/profile")
 def public_profile(public_id: str, response: Response, user: User = Depends(current_user),
                    db: Session = Depends(get_db)):
-    """For logged-in users only. Never returns phone, email, location, area or
-    full name. Respects the donor's visibility choice."""
+    """For logged-in users only. Never returns phone, email, exact location or
+    full name; the district, bio and photo only if the owner switched them on. Respects the donor's visibility choice."""
     response.headers["X-Robots-Tag"] = "noindex, nofollow"
     p = db.scalar(select(DonorProfile).where(DonorProfile.public_id == public_id))
     if p is None or (p.badge_visibility == "hidden" and p.user_id != user.id):
@@ -171,7 +171,11 @@ def public_profile(public_id: str, response: Response, user: User = Depends(curr
     if owner is None or not owner.is_active:
         raise api_error(404, "PROFILE_NOT_AVAILABLE")
     view = dn.badges_view(db, p.user_id, include_hospitals=p.badge_visibility == "all", include_locked=False)
-    return {"display_name": owner.full_name.split()[0], "blood_group": None, "donor_since": iso(owner.created_at),
+    up = db.get(UserProfile, owner.id)
+    dist = db.get(Location, up.district_id) if up and up.show_district and up.district_id else None
+    extra = {"has_photo": bool(up and up.show_photo and up.photo_type), "bio": up.bio if up and up.show_bio else "",
+             "district": {"name_en": dist.name_en, "name_bn": dist.name_bn} if dist else None}  # only if the owner allows it
+    return extra | {"display_name": owner.full_name.split()[0], "blood_group": None, "donor_since": iso(owner.created_at),
             "verified_donations": view["verified_donations"], "milestones": view["milestones"],
             "hospitals": view.get("hospitals"), "visibility": p.badge_visibility, "is_me": p.user_id == user.id}
 

@@ -130,7 +130,7 @@ def test_duplicate_detection_name_and_distance():
 
 
 def test_facility_classification_never_guesses_government():
-    assert classify({"name": "Enam Medical College Hospital", "amenity": "hospital"}) == "hospital"
+    assert classify({"name": "Enam Medical College Hospital", "amenity": "hospital"}) == "medical_college"
     assert classify({"name": "Dhaka Medical College Hospital", "operator:type": "government"}) == "govt_medical_college"
     assert classify({"name": "Savar Upazila Health Complex"}) == "upazila_health_complex"
     assert classify({"name": "X", "healthcare": "blood_donation"}) == "blood_bank"

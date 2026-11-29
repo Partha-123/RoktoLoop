@@ -91,6 +91,8 @@ NOTIFICATIONS = {
                        "bn": "আপনি আবার {product} দিতে পারবেন। সাহায্যের জন্য প্রস্তুত থাকায় ধন্যবাদ।"},
     "HOSPITAL_SUGGESTED": {"en": "New hospital suggestion to review: {hospital}.",
                            "bn": "যাচাইয়ের জন্য নতুন হাসপাতালের প্রস্তাব: {hospital}।"},
+    "LOCATION_REVIEWED": {"en": "We checked the place you added ({place}). Your profile is up to date.",
+                          "bn": "আপনার যোগ করা জায়গাটি ({place}) আমরা দেখেছি। আপনার প্রোফাইল হালনাগাদ আছে।"},
     "HOSPITAL_SUGGESTION_APPROVED": {"en": "Thanks! {hospital} was checked and added to the directory.",
                                      "bn": "ধন্যবাদ! {hospital} যাচাই করে তালিকায় যোগ করা হয়েছে।"},
     "HOSPITAL_SUGGESTION_REJECTED": {"en": "{hospital} could not be added (duplicate or not found). Please pick it from the list.",

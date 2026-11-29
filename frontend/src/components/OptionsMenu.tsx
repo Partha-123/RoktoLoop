@@ -47,8 +47,9 @@ const SECTIONS: { title: string; items: Item[] }[] = [
     { to: "/donor/profile", key: "nav.profile", icon: "drop", auth: true },
   ] },
   { title: "optionsMenu.account", items: [
-    { to: "/dashboard", key: "optionsMenu.myProfile", icon: "user", auth: true },
-    { to: "/settings#account", key: "optionsMenu.editProfile", icon: "edit", auth: true },
+    { to: "/dashboard", key: "nav.dashboard", icon: "list", auth: true },
+    { to: "/profile", key: "optionsMenu.myProfile", icon: "user", auth: true },
+    { to: "/profile#edit", key: "optionsMenu.editProfile", icon: "edit", auth: true },
     { to: "/settings", key: "nav.settings", icon: "settings", auth: true },
     { to: "/settings#privacy", key: "optionsMenu.privacyLocation", icon: "lock", auth: true },
   ] },

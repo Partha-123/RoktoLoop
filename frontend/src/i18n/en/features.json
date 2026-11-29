@@ -1,5 +1,10 @@
 {
-  "products": { "whole_blood": "Whole blood", "platelets": "Platelets", "label": "What is needed", "hintPlatelets": "Platelets are given at a blood bank by apheresis. Only donors who chose platelets are asked." },
+  "products": {
+    "whole_blood": "Whole blood",
+    "platelets": "Platelets",
+    "label": "What is needed",
+    "hintPlatelets": "Platelets are given at a blood bank by apheresis. Only donors who chose platelets are asked."
+  },
   "elig": {
     "title": "When can I donate?",
     "eligible": "You can donate now",
@@ -43,7 +48,13 @@
     "note": "Note",
     "empty": "No donations recorded yet.",
     "delete": "Remove",
-    "status": { "verified": "Verified", "pending": "Waiting for confirmation", "needs_review": "Under review", "self_reported": "Added by you", "revoked": "Withdrawn" }
+    "status": {
+      "verified": "Verified",
+      "pending": "Waiting for confirmation",
+      "needs_review": "Under review",
+      "self_reported": "Added by you",
+      "revoked": "Withdrawn"
+    }
   },
   "profile": {
     "title": "{{name}}'s donor profile",
@@ -113,7 +124,12 @@
     "instructions": "Notes for donors",
     "phone": "Contact phone",
     "create": "Create plan",
-    "status": { "active": "Active", "paused": "Paused", "ended": "Ended", "suspended": "Suspended by admin" },
+    "status": {
+      "active": "Active",
+      "paused": "Paused",
+      "ended": "Ended",
+      "suspended": "Suspended by admin"
+    },
     "pauseBtn": "Pause",
     "resumeBtn": "Resume",
     "endBtn": "End plan",
@@ -131,7 +147,11 @@
     "copy": "Copy link",
     "newCode": "Make a new link",
     "cycles": "Cycles",
-    "cycleState": { "created": "Open", "missed": "Missed", "skipped": "Skipped" },
+    "cycleState": {
+      "created": "Open",
+      "missed": "Missed",
+      "skipped": "Skipped"
+    },
     "members": "Donors in the group",
     "remove": "Remove",
     "noMembers": "Nobody has joined yet."
@@ -170,7 +190,22 @@
     "approx": "Approximate location",
     "km": "{{km}} km",
     "attribution": "Hospital data © OpenStreetMap contributors (ODbL)",
-    "types": { "govt_medical_college": "Government medical college hospital", "district_hospital": "District hospital", "upazila_health_complex": "Upazila health complex", "specialized": "Specialized", "private_hospital": "Private hospital", "hospital": "Hospital", "clinic": "Clinic", "diagnostic": "Diagnostic centre", "blood_bank": "Blood bank" }
+    "types": {
+      "govt_medical_college": "Government medical college hospital",
+      "district_hospital": "District hospital",
+      "upazila_health_complex": "Upazila health complex",
+      "specialized": "Specialized",
+      "private_hospital": "Private hospital",
+      "hospital": "Hospital",
+      "clinic": "Clinic",
+      "diagnostic": "Diagnostic centre",
+      "blood_bank": "Blood bank",
+      "general_hospital": "General hospital",
+      "medical_college": "Medical college hospital",
+      "community_clinic": "Community clinic / health centre",
+      "specialized_clinic": "Specialized clinic",
+      "emergency_center": "Emergency medical centre"
+    }
   },
   "errors": {
     "CONTRIB_DONOR_IN_COOLDOWN": "You can't donate this yet. You'll be eligible on {{next_date}}.",

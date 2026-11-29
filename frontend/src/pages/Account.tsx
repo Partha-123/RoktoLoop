@@ -433,7 +433,7 @@ export function Settings() {
         <p className="mb-2 text-sm text-muted">{t("settings.phonePrivacy")}</p>
         <p className="mb-4 text-sm text-muted">{t(me?.is_donor ? "settings.locationDonor" : "settings.locationNone")}</p>
         <div className="flex flex-wrap gap-2">
-          <LinkButton to="/donor/profile" variant="outline">{t(me?.is_donor ? "settings.editLocation" : "dash.becomeDonor")}</LinkButton>
+          <LinkButton to="/profile#edit" variant="outline">{t("settings.editLocation")}</LinkButton>
           <LinkButton to="/privacy" variant="ghost">{t("privacy.title")}</LinkButton>
         </div>
       </Card>

@@ -129,7 +129,7 @@ export function Achievements() {
 }
 
 /* ================================================================ public profile */
-interface PublicProfileT { display_name: string; donor_since: string; verified_donations: number; milestones: MilestoneT[]; hospitals: HospitalBadgeT[] | null; visibility: string; is_me: boolean }
+interface PublicProfileT { display_name: string; donor_since: string; verified_donations: number; milestones: MilestoneT[]; hospitals: HospitalBadgeT[] | null; visibility: string; is_me: boolean; has_photo: boolean; bio: string; district: { name_en: string; name_bn: string } | null }
 
 export function PublicProfile() {
   const { id = "" } = useParams();
@@ -147,6 +147,10 @@ export function PublicProfile() {
   return (
     <Shell className="max-w-3xl py-10">
       <PageHeader title={tf("profile.title", { name: data.display_name })} lead={tf("profile.since", { date: dateOnly(data.donor_since, lang) })} />
+      {(data.has_photo || data.district || data.bio) && <Card className="mb-6 flex items-center gap-4">
+        {data.has_photo && <img src={`/api/donors/${id}/photo`} alt={data.display_name} className="h-20 w-20 shrink-0 rounded-full object-cover" />}
+        <div className="min-w-0">{data.district && <p className="text-sm text-muted">{pick(data.district.name_en, data.district.name_bn)}</p>}{data.bio && <p className="whitespace-pre-line break-words">{data.bio}</p>}</div>
+      </Card>}
       <Card>
         <p className="mb-4 text-lg font-semibold">{tf("badges.verified", { count: data.verified_donations, replace: { count: num(data.verified_donations, lang) } })}</p>
         {data.milestones.length === 0 ? <Empty>{tf("badges.hospitalsEmpty")}</Empty> : (

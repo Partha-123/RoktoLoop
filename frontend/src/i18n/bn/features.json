@@ -1,5 +1,10 @@
 {
-  "products": { "whole_blood": "সম্পূর্ণ রক্ত", "platelets": "প্লাটিলেট", "label": "কী প্রয়োজন", "hintPlatelets": "প্লাটিলেট ব্লাড ব্যাংকে অ্যাফেরেসিস পদ্ধতিতে দেওয়া হয়। যাঁরা প্লাটিলেট দিতে রাজি, শুধু তাঁদের জানানো হয়।" },
+  "products": {
+    "whole_blood": "সম্পূর্ণ রক্ত",
+    "platelets": "প্লাটিলেট",
+    "label": "কী প্রয়োজন",
+    "hintPlatelets": "প্লাটিলেট ব্লাড ব্যাংকে অ্যাফেরেসিস পদ্ধতিতে দেওয়া হয়। যাঁরা প্লাটিলেট দিতে রাজি, শুধু তাঁদের জানানো হয়।"
+  },
   "elig": {
     "title": "কখন রক্ত দিতে পারব?",
     "eligible": "এখন দিতে পারবেন",
@@ -43,7 +48,13 @@
     "note": "নোট",
     "empty": "এখনো কোনো রক্তদান নথিভুক্ত হয়নি।",
     "delete": "মুছুন",
-    "status": { "verified": "যাচাইকৃত", "pending": "নিশ্চিতকরণের অপেক্ষায়", "needs_review": "যাচাই চলছে", "self_reported": "আপনার যোগ করা", "revoked": "বাতিল" }
+    "status": {
+      "verified": "যাচাইকৃত",
+      "pending": "নিশ্চিতকরণের অপেক্ষায়",
+      "needs_review": "যাচাই চলছে",
+      "self_reported": "আপনার যোগ করা",
+      "revoked": "বাতিল"
+    }
   },
   "profile": {
     "title": "{{name}}-এর রক্তদাতা প্রোফাইল",
@@ -113,7 +124,12 @@
     "instructions": "রক্তদাতাদের জন্য নোট",
     "phone": "যোগাযোগের ফোন",
     "create": "পরিকল্পনা তৈরি করুন",
-    "status": { "active": "চালু", "paused": "বিরতিতে", "ended": "শেষ", "suspended": "অ্যাডমিন স্থগিত করেছেন" },
+    "status": {
+      "active": "চালু",
+      "paused": "বিরতিতে",
+      "ended": "শেষ",
+      "suspended": "অ্যাডমিন স্থগিত করেছেন"
+    },
     "pauseBtn": "বিরতি দিন",
     "resumeBtn": "আবার চালু করুন",
     "endBtn": "পরিকল্পনা শেষ করুন",
@@ -131,7 +147,11 @@
     "copy": "লিংক কপি করুন",
     "newCode": "নতুন লিংক তৈরি করুন",
     "cycles": "চক্রসমূহ",
-    "cycleState": { "created": "খোলা", "missed": "বাদ পড়েছে", "skipped": "বাদ দেওয়া" },
+    "cycleState": {
+      "created": "খোলা",
+      "missed": "বাদ পড়েছে",
+      "skipped": "বাদ দেওয়া"
+    },
     "members": "দলের রক্তদাতা",
     "remove": "বাদ দিন",
     "noMembers": "এখনো কেউ যোগ দেননি।"
@@ -170,7 +190,22 @@
     "approx": "আনুমানিক অবস্থান",
     "km": "{{km}} কি.মি.",
     "attribution": "হাসপাতালের তথ্য © ওপেনস্ট্রিটম্যাপ অবদানকারীরা (ODbL)",
-    "types": { "govt_medical_college": "সরকারি মেডিকেল কলেজ হাসপাতাল", "district_hospital": "জেলা হাসপাতাল", "upazila_health_complex": "উপজেলা স্বাস্থ্য কমপ্লেক্স", "specialized": "বিশেষায়িত", "private_hospital": "বেসরকারি হাসপাতাল", "hospital": "হাসপাতাল", "clinic": "ক্লিনিক", "diagnostic": "ডায়াগনস্টিক সেন্টার", "blood_bank": "ব্লাড ব্যাংক" }
+    "types": {
+      "govt_medical_college": "সরকারি মেডিকেল কলেজ হাসপাতাল",
+      "district_hospital": "জেলা হাসপাতাল",
+      "upazila_health_complex": "উপজেলা স্বাস্থ্য কমপ্লেক্স",
+      "specialized": "বিশেষায়িত",
+      "private_hospital": "বেসরকারি হাসপাতাল",
+      "hospital": "হাসপাতাল",
+      "clinic": "ক্লিনিক",
+      "diagnostic": "ডায়াগনস্টিক সেন্টার",
+      "blood_bank": "ব্লাড ব্যাংক",
+      "general_hospital": "জেনারেল হাসপাতাল",
+      "medical_college": "মেডিকেল কলেজ হাসপাতাল",
+      "community_clinic": "কমিউনিটি ক্লিনিক / স্বাস্থ্যকেন্দ্র",
+      "specialized_clinic": "বিশেষায়িত ক্লিনিক",
+      "emergency_center": "জরুরি চিকিৎসা কেন্দ্র"
+    }
   },
   "errors": {
     "CONTRIB_DONOR_IN_COOLDOWN": "এটি এখনো দিতে পারবেন না। {{next_date}} থেকে দিতে পারবেন।",

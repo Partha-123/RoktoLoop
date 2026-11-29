@@ -87,6 +87,18 @@ def merge_hospital(hid: str, body: MergeIn, user: User = Depends(admin_only), db
     return {"moved": moved, "into": hospital_out(dst)}
 
 
+def place_fields(db: Session, ids: dict) -> dict:
+    """Checked structured location + the matching display names."""
+    from ..services import locations as loc
+    s = loc.validate_slots(db, {k: ids.get(k) for k in ("division_id", "district_id", "upazila_id", "city_corporation_id", "thana_id")})
+    out = {k: s[k] for k in ("division_id", "district_id", "upazila_id", "city_corporation_id", "thana_id")}
+    rows = loc.by_ids(db, out.values())
+
+    def name(k):
+        return rows[out[k]].name_en if out[k] else ""
+    return out | {"division": name("division_id"), "district": name("district_id"), "upazila": name("upazila_id")}
+
+
 class HospitalEdit(BaseModel):
     name_en: str | None = Field(default=None, min_length=3, max_length=200)
     name_bn: str | None = Field(default=None, max_length=200)
@@ -102,6 +114,17 @@ class HospitalEdit(BaseModel):
     lon: float | None = Field(default=None, ge=88.0, le=92.7)
     has_blood_bank: bool | None = None
     aliases: list[str] | None = Field(default=None, max_length=20)
+    ownership: str | None = Field(default=None, pattern="^(government|private|ngo|other)?$")
+    postcode: str | None = Field(default=None, pattern=r"^(\d{4})?$")
+    emergency_phone: str | None = Field(default=None, max_length=40)
+    opening_hours: str | None = Field(default=None, max_length=200)
+    has_emergency: bool | None = None
+    ward: str | None = Field(default=None, max_length=40)
+    description: str | None = Field(default=None, max_length=600)
+    district_id: str | None = None
+    upazila_id: str | None = None
+    city_corporation_id: str | None = None
+    thana_id: str | None = None
     logo_url: str | None = Field(default=None, max_length=300)
     logo_permission_note: str | None = Field(default=None, max_length=300)
 
@@ -120,6 +143,10 @@ def edit_details(hid: str, body: HospitalEdit, user: User = Depends(admin_only),
         if not (ch.get("logo_permission_note") or h.logo_permission_note).strip():
             # Real logos only with the hospital's permission (see docs/BADGES.md).
             raise api_error(422, "LOGO_PERMISSION_REQUIRED")
+    if set(ch) & {"district_id", "upazila_id", "city_corporation_id", "thana_id"}:
+        ch |= place_fields(db, ch)
+    if ch.get("website") and not ch["website"].startswith(("https://", "http://")):
+        raise api_error(422, "WEBSITE_INVALID")
     for k, v in ch.items():
         setattr(h, k, v)
     if "lat" in ch or "lon" in ch:

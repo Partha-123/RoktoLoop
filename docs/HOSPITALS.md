@@ -28,6 +28,14 @@ The full per-district table is written by the importer to `logs/hospital-coverag
 * Government ownership is only claimed when OSM tags say so (`operator:type=government`). This is why only 3 rows are typed "government medical college hospital": most government hospitals in OSM have no ownership tag, so they stay "hospital". Admins can correct the type.
 * Nothing is invented. Names, coordinates and phone numbers come from OSM or from a person who suggested the hospital. A community suggestion without a map pin is placed at the average position of that district's hospitals and marked **approximate location** until an admin fixes it.
 
+## Structured location, categories and ownership (d52f8c1ab7e4)
+
+Every facility is placed in the official division, district and upazila or city corporation polygon that contains its
+coordinates; nothing is guessed from the name. Categories are split into hospitals and other healthcare facilities.
+Specialized, general and community types come from words in the facility's own name. Ownership, emergency service,
+opening hours and postcode are stored only when OpenStreetMap states them (few rows do); otherwise they stay empty and the
+page says "Unknown". Upazila health complexes are government by definition. No facility has been checked by RoktoLoop yet.
+
 ## Sources and licences
 
 | Source | Used? | Licence | Attribution |

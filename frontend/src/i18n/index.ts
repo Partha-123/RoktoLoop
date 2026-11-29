@@ -8,6 +8,8 @@ import bnReasons from "./bn/reasons.json";
 import enReasons from "./en/reasons.json";
 import bnFeatures from "./bn/features.json";
 import enFeatures from "./en/features.json";
+import bnPlaces from "./bn/places.json";
+import enPlaces from "./en/places.json";
 import type { Lang } from "../lib/types";
 
 const KEY = "rl_lang";
@@ -25,8 +27,8 @@ export function rememberLang(l: Lang) {
 
 i18n.use(initReactI18next).init({
   resources: {
-    bn: { common: bnCommon, contribution: bnContribution, reasons: bnReasons, features: bnFeatures },
-    en: { common: enCommon, contribution: enContribution, reasons: enReasons, features: enFeatures },
+    bn: { common: bnCommon, contribution: bnContribution, reasons: bnReasons, features: bnFeatures, places: bnPlaces },
+    en: { common: enCommon, contribution: enContribution, reasons: enReasons, features: enFeatures, places: enPlaces },
   },
   lng: savedLang(),
   fallbackLng: "en",

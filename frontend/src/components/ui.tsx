@@ -101,11 +101,11 @@ export function Empty({ children }: { children: ReactNode }) {
 }
 export function errorText(t: (k: string, o?: Record<string, unknown>) => string, e: unknown): string {
   if (e instanceof ApiError) {
-    for (const k of [`contribution:errors.${e.code}`, `features:errors.${e.code}`, `errors.${e.code}`]) {
+    for (const k of [`contribution:errors.${e.code}`, `features:errors.${e.code}`, `places:errors.${e.code}`, `common:errors.${e.code}`]) {
       if (i18n.exists(k)) return t(k, e.data);
     }
   }
-  return t("common.error");
+  return t("common:common.error");
 }
 export function ErrorBox({ error, onRetry }: { error: unknown; onRetry?: () => void }) {
   const { t } = useTranslation();

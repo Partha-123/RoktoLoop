@@ -65,6 +65,7 @@ Tests never read real provider keys from `backend/.env`.
 | [docs/CONTRIBUTIONS.md](docs/CONTRIBUTIONS.md) | Several donors filling one request |
 | [docs/AI.md](docs/AI.md) | AI-1, AI-2, AI-3 and their limits |
 | [docs/NOTIFICATIONS.md](docs/NOTIFICATIONS.md) | Channels, events, donor fatigue protection |
+| [docs/LOCATIONS.md](docs/LOCATIONS.md) | Bangladesh location directory, profiles, privacy, bulk import |
 | [docs/HOSPITALS.md](docs/HOSPITALS.md) | Nationwide hospital directory: sources, licence, import, coverage |
 | [docs/BADGES.md](docs/BADGES.md) | Verified donations, badges, public donor profile, logo policy |
 | [docs/COOLDOWNS.md](docs/COOLDOWNS.md) | Donation types, waiting periods, no alerts during cooldown |
@@ -81,7 +82,7 @@ No fake features or invented statistics. Demo data is labelled. No paid services
 
 ## Data licence
 
-Hospital data © OpenStreetMap contributors, available under the [ODbL 1.0](https://www.openstreetmap.org/copyright). It is not covered by this repository's code licence.
+Hospital data © OpenStreetMap contributors, available under the [ODbL 1.0](https://www.openstreetmap.org/copyright). It is not covered by this repository's code licence. Location data has its own licences and attribution: see [backend/data/README.md](backend/data/README.md).
 
 ## Security
 
