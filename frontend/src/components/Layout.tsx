@@ -98,7 +98,10 @@ function Footer() {
           <span>{t("footer.rights")}</span><span className="font-medium text-white/70">{t("footer.emergency")}</span>
         </div>
       </Shell>
-      <div aria-hidden className="pointer-events-none absolute inset-x-0 -bottom-6 select-none text-center text-[18vw] font-bold leading-none text-white/[0.04]">ROKTOLOOP</div>
+      {/* An SVG scales with the footer, and textLength fits the word to it in any font, so no letter is ever cut off. */}
+      <svg aria-hidden viewBox="0 0 1000 112" className="pointer-events-none absolute inset-x-0 bottom-2 z-0 w-full select-none">
+        <text x="20" y="110" textLength="960" lengthAdjust="spacingAndGlyphs" fontSize="151" fontWeight="700" fill="currentColor" fillOpacity="0.05">ROKTOLOOP</text>
+      </svg>
     </footer>
   );
 }

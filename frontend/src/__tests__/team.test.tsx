@@ -55,3 +55,13 @@ describe("Header", () => {
     expect(bell).toHaveAttribute("href", "/login?next=%2Fnotifications"); expect(bell.textContent).toBe("");
   });
 });
+
+describe("Footer", () => {
+  it.each([["en", "© 2026 RoktoLoop — SQA student project, Daffodil International University."], ["bn", "© ২০২৬ রক্তলুপ — SQA ছাত্র প্রকল্প, ড্যাফোডিল ইন্টারন্যাশনাল ইউনিভার্সিটি।"]])("shows the copyright line in %s", async (lang, text) => {
+    await i18n.changeLanguage(lang); page();
+    const f = screen.getByRole("contentinfo");
+    expect(within(f).getByText(text)).toBeInTheDocument();
+    expect(f.textContent).not.toContain("SE-331");
+    expect(within(f).getByText("ROKTOLOOP").closest("svg")).toHaveAttribute("aria-hidden", "true");
+  });
+});
