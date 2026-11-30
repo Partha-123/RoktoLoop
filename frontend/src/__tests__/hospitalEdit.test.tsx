@@ -79,4 +79,15 @@ describe("admin hospital edit", () => {
     expect(screen.getByLabelText("পোস্টকোড")).toBeInTheDocument(); expect(screen.getByText("আমদানি করা", { selector: "span" })).toBeInTheDocument();
     await screen.findByText(/Tangail/, { selector: "p" });
   });
+  it("never lets a slower, older search answer replace the newer one", async () => {
+    const base = api.get.getMockImplementation()!;
+    let slow: (v: unknown) => void = () => {};
+    api.get.mockImplementation((u: string) => u.startsWith("/api/admin/hospitals?")
+      ? u.includes("q=Enam") ? Promise.resolve({ total: 1, items: [{ ...h, id: "h2", name_en: "Enam Hospital" }] }) : new Promise((ok) => { slow = ok; }) : base(u));
+    render(<MemoryRouter><AdminDirectory /></MemoryRouter>);
+    fireEvent.change(screen.getByRole("searchbox"), { target: { value: "Enam" } });
+    expect(await screen.findByText("Enam Hospital")).toBeInTheDocument();
+    await act(async () => { slow({ total: 1, items: [h] }); });
+    expect(screen.getByText("Enam Hospital")).toBeInTheDocument(); expect(screen.queryByText("Old Hospital")).toBeNull();
+  });
 });
