@@ -148,6 +148,7 @@ export function AdminUsers() {
           <li key={u.id} className="flex flex-col gap-3 rounded-card-sm border border-line p-3 lg:flex-row lg:items-center lg:justify-between">
             <div><div className="font-medium">{u.full_name} {u.is_demo && <Badge>demo</Badge>} {u.is_donor && <Badge tone="red">donor</Badge>}</div><div className="text-sm text-muted">{u.email} · {u.phone}</div></div>
             <div className="flex flex-wrap items-center gap-2">
+              <Link to={`/admin/users/${u.id}`} aria-label={t("places:admProfile.open", { name: u.full_name })} className="inline-flex min-h-[44px] items-center rounded-full border border-line px-5 text-sm font-medium hover:bg-surface">{t("places:admProfile.link")}</Link>
               <Select aria-label={t("admin.role")} className="w-40 py-2" value={u.role} onChange={(e) => patch(u.id, { role: e.target.value, ...(e.target.value === "hospital_staff" && !u.hospital_id ? { hospital_id: hospitals.data?.[0]?.id } : {}) })}>
                 {["member", "volunteer", "hospital_staff", "admin"].map((r) => <option key={r}>{r}</option>)}
               </Select>

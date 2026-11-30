@@ -395,8 +395,8 @@
   },
   "privacy": {
     "title": "Privacy policy",
-    "updated": "Last updated: 29 November 2026",
-    "body": "We collect your name, email, phone, blood group, last donation date and an approximate area (rounded to about 500 m). Phone numbers are shared only after a donor commits to a request. Requests store a masked copy of the text you typed. We do not sell data. You can delete your donor profile at any time from your profile page, and ask us to delete your account. Data is processed under Bangladesh's Personal Data Protection Ordinance 2025; health-related data gets extra protection. If you fill them in, we also store your username, date of birth, gender, bio, photo and address (division to village); these are private, and only your photo, district and bio can be shown to signed-in users if you switch that on. Donor counts by area never show numbers under 5. The service runs on Vercel and its database on Supabase, both in Singapore."
+    "updated": "Last updated: 30 November 2026",
+    "body": "We collect your name, email, phone, blood group, last donation date and an approximate area (rounded to about 500 m). Phone numbers are shared only after a donor commits to a request. Requests store a masked copy of the text you typed. We do not sell data. You can delete your donor profile at any time from your profile page, and ask us to delete your account. Data is processed under Bangladesh's Personal Data Protection Ordinance 2025; health-related data gets extra protection. If you fill them in, we also store your username, date of birth, gender, bio, photo and address (division to village); these are private, and only your photo, district and bio can be shown to signed-in users if you switch that on. RoktoLoop admins can view and correct profiles to run the service; every view and change is recorded. Donor counts by area never show numbers under 5. The service runs on Vercel and its database on Supabase, both in Singapore."
   },
   "terms": {
     "title": "Terms of use",

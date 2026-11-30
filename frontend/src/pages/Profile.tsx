@@ -1,10 +1,10 @@
-import { useEffect, useRef, useState, type FormEvent } from "react";
-import { Link, useLocation, useNavigate } from "react-router-dom";
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { api } from "../lib/api";
 import { useAuth } from "../lib/auth";
 import { useApi } from "../lib/useApi";
-import { dateOnly, num } from "../lib/format";
+import { dateOnly, dateTime, num } from "../lib/format";
 import { squareJpeg } from "../lib/photo";
 import type { Lang, Me } from "../lib/types";
 import LocationPicker, { CustomPlace, SLOTS, placeName, slotIds, summary, type Chosen, type CustomT, type PlaceRef } from "../components/LocationPicker";
@@ -15,13 +15,18 @@ interface ProfileT {
   user: Me; username: string | null; birth_date: string | null; gender: string; bio: string; has_photo: boolean; photo_version: number;
   location: Record<string, string | null>; places: Record<string, PlaceRef>; postcode: string; custom: CustomT | null;
   show_photo: boolean; show_district: boolean; show_bio: boolean; donor: DonorT | null; completion: { percent: number; missing: string[] };
+  account?: { is_active: boolean; is_demo: boolean; created_at: string };
 }
+/** Where this profile lives: the signed-in user's own, or (admins only) somebody else's. */
+const apiOf = (uid?: string) => (uid ? `/api/admin/users/${encodeURIComponent(uid)}/` : "/api/");
+const pageOf = (uid?: string) => (uid ? `/admin/users/${encodeURIComponent(uid)}` : "/profile");
+const Page = ({ uid, children }: { uid?: string; children: ReactNode }) => (uid ? <div className="max-w-3xl">{children}</div> : <Shell className="max-w-3xl py-10">{children}</Shell>);
 const chosenOf = (p: ProfileT): Chosen => Object.fromEntries(SLOTS.filter((s) => p.places[`${s}_id`]).map((s) => [s, p.places[`${s}_id`]]));
 
-function Avatar({ p, size = "h-24 w-24" }: { p: ProfileT; size?: string }) {
+function Avatar({ p, uid, size = "h-24 w-24" }: { p: ProfileT; uid?: string; size?: string }) {
   const { t } = useTranslation("places");
   return p.has_photo
-    ? <img src={`/api/profile/photo?v=${p.photo_version}`} alt={t("photoAlt")} className={`${size} shrink-0 rounded-full border border-line object-cover`} />
+    ? <img src={`${apiOf(uid)}${uid ? "" : "profile/"}photo?v=${p.photo_version}`} alt={uid ? t("admProfile.photoAlt", { name: p.user.full_name }) : t("photoAlt")} className={`${size} shrink-0 rounded-full border border-line object-cover`} />
     : <span aria-hidden className={`${size} grid shrink-0 place-items-center rounded-full bg-brand-50 text-3xl font-semibold text-brand-700`}>{p.user.full_name.trim().charAt(0)}</span>;
 }
 
@@ -35,18 +40,40 @@ export default function Profile() {
     : <View p={data} saved={saved} />;
 }
 
-function View({ p, saved }: { p: ProfileT; saved: boolean }) {
+/** Admin → Users → Profile. The server checks the role again and records every view and change. */
+export function AdminProfile() {
+  const { id = "" } = useParams();
+  return <AdminProfileOf key={id} uid={id} />;
+}
+function AdminProfileOf({ uid }: { uid: string }) {
+  const { hash } = useLocation();
+  const { t } = useTranslation("places");
+  const { data, loading, error, reload, setData } = useApi<ProfileT>(`${apiOf(uid)}profile`);
+  const [saved, setSaved] = useState(false);
+  return (
+    <>
+      <p className="mb-4"><Link className="inline-flex min-h-[44px] items-center text-sm font-medium underline" to="/admin/users">← {t("admProfile.back")}</Link></p>
+      {!data ? (loading ? <Loading /> : <ErrorBox error={error} onRetry={reload} />)
+        : hash === "#edit" ? <Edit p={data} uid={uid} onSaved={(x) => { setData(x); setSaved(true); }} onPhoto={reload} />
+        : <View p={data} uid={uid} saved={saved} />}
+    </>
+  );
+}
+
+function View({ p, saved, uid }: { p: ProfileT; saved: boolean; uid?: string }) {
   const { t, i18n } = useTranslation("places");
   const lang = i18n.language as Lang;
   const chosen = chosenOf(p);
   const row = (k: string, v: string | null | undefined) => <div className="border-b border-line py-2.5 last:border-0 sm:grid sm:grid-cols-[12rem_1fr]"><dt className="text-sm text-muted">{t(k)}</dt><dd className="break-words">{v || <span className="text-muted">{t("notSet")}</span>}</dd></div>;
   const d = p.donor;
   return (
-    <Shell className="max-w-3xl py-10">
-      <PageHeader title={t("title")}><LinkButton to="/profile#edit">{t("edit")}</LinkButton></PageHeader>
-      {saved && <div className="mb-4"><Notice tone="ok">{t("saved")}</Notice></div>}
+    <Page uid={uid}>
+      {uid ? <div className="mb-6 flex flex-wrap items-center justify-between gap-3"><h2 className="text-xl font-semibold">{t("admProfile.title")}</h2><LinkButton to={`${pageOf(uid)}#edit`}>{t("edit")}</LinkButton></div>
+        : <PageHeader title={t("title")}><LinkButton to="/profile#edit">{t("edit")}</LinkButton></PageHeader>}
+      {saved && <div className="mb-4"><Notice tone="ok">{t(uid ? "admProfile.saved" : "saved")}</Notice></div>}
+      {uid && <div className="mb-4"><Notice tone="warn">{t("admProfile.notice")}</Notice></div>}
       <Card className="mb-6 flex flex-wrap items-center gap-5">
-        <Avatar p={p} />
+        <Avatar p={p} uid={uid} />
         <div className="min-w-0 flex-1">
           <h2 className="break-words text-xl font-semibold">{p.user.full_name}</h2>
           {p.username && <p className="text-muted">@{p.username}</p>}
@@ -61,26 +88,31 @@ function View({ p, saved }: { p: ProfileT; saved: boolean }) {
       </Card>
       <Card className="mb-6"><h2 className="mb-2 font-semibold">{t("basic")}</h2><dl>
         {row("phone", num(p.user.phone, lang))}{row("email", p.user.email)}{row("birth", p.birth_date && dateOnly(p.birth_date, lang))}{row("gender", p.gender && t(`genders.${p.gender}`))}
-      </dl><p className="mt-2 text-xs text-muted">{t("privateNote")}</p></Card>
+      </dl>{!uid && <p className="mt-2 text-xs text-muted">{t("privateNote")}</p>}</Card>
       <Card className="mb-6"><h2 className="mb-2 font-semibold">{t("blood")}</h2>
-        {!d ? <p className="text-muted">{t("notDonor")}</p> : <dl>
+        {!d ? <p className="text-muted">{t(uid ? "admProfile.notDonor" : "notDonor")}</p> : <dl>
           {row("group", d.blood_group)}{row("last", d.last_donation && dateOnly(d.last_donation, lang))}
           <div className="border-b border-line py-2.5 sm:grid sm:grid-cols-[12rem_1fr]"><dt className="text-sm text-muted">{t("availability")}</dt><dd><Badge tone={d.status === "available" ? "green" : "amber"}>{t(`status.${d.status}`)}</Badge>{d.status === "paused" && d.paused_until && <span className="ml-2 text-sm text-muted">{t("until", { date: dateOnly(d.paused_until, lang) })}</span>}</dd></div>
           {row("eligibility", d.eligible ? t("eligible") : d.next_eligible_date ? t("notEligible", { date: dateOnly(d.next_eligible_date, lang) }) : t("notEligibleNow"))}
         </dl>}
-        {d && <p className="mt-3 text-sm"><Link className="underline" to="/donor/profile">{t("alertsLink")}</Link></p>}
+        {d && !uid && <p className="mt-3 text-sm"><Link className="underline" to="/donor/profile">{t("alertsLink")}</Link></p>}
       </Card>
       <Card><h2 className="mb-2 font-semibold">{t("address")}</h2>
         {Object.keys(chosen).length === 0 ? <p className="text-muted">{t("notSet")}</p> : <><dl>{SLOTS.filter((s) => chosen[s]).map((s) => <div key={s} className="border-b border-line py-2.5 last:border-0 sm:grid sm:grid-cols-[12rem_1fr]"><dt className="text-sm text-muted">{t(`level.${s}`)}</dt><dd>{placeName(chosen[s]!, lang)}</dd></div>)}</dl></>}
         {p.custom && <p className="mt-2 text-sm">{p.custom.name} · {t(`level.${p.custom.level}`)} <Badge tone="amber">{t(p.custom.status === "rejected" ? "customRejected" : "customBadge")}</Badge></p>}
         {p.postcode && <p className="mt-2 text-sm text-muted">{t("postcode")}: {num(p.postcode, lang)}</p>}
-        <p className="mt-2 text-xs text-muted">{t("addressPrivate")}</p>
+        {!uid && <p className="mt-2 text-xs text-muted">{t("addressPrivate")}</p>}
       </Card>
-    </Shell>
+      {p.account && <Card className="mt-6"><h2 className="mb-2 font-semibold">{t("admProfile.account")}</h2><dl>
+        {row("admProfile.role", t(`admProfile.roles.${p.user.role}`))}{row("admProfile.state", t(p.account.is_active ? "admProfile.active" : "admProfile.inactive"))}
+        {row("admProfile.joined", dateTime(p.account.created_at, lang))}
+        {row("visible", [p.show_photo && t("photo"), p.show_district && t("level.district"), p.show_bio && t("bio")].filter(Boolean).join(", ") || t("admProfile.nothing"))}
+      </dl></Card>}
+    </Page>
   );
 }
 
-function Edit({ p, onSaved, onPhoto }: { p: ProfileT; onSaved: (x: ProfileT) => void; onPhoto: () => void }) {
+function Edit({ p, uid, onSaved, onPhoto }: { p: ProfileT; uid?: string; onSaved: (x: ProfileT) => void; onPhoto: () => void }) {
   const { t, i18n } = useTranslation("places");
   const lang = i18n.language as Lang;
   const nav = useNavigate();
@@ -115,9 +147,9 @@ function Edit({ p, onSaved, onPhoto }: { p: ProfileT; onSaved: (x: ProfileT) => 
     if (Object.keys(bad).length) { top.current?.scrollIntoView?.({ block: "start" }); return; }
     setBusy(true);
     try {
-      const r = await api.put<ProfileT>("/api/profile", { ...f, username: f.username || null, birth_date: f.birth_date || null, ...slotIds(place), custom_location_id: custom?.id ?? null, move_pin: movePin,
+      const r = await api.put<ProfileT>(`${apiOf(uid)}profile`, { ...(uid ? { base_version: p.photo_version } : {}), ...f, username: f.username || null, birth_date: f.birth_date || null, ...slotIds(place), custom_location_id: custom?.id ?? null, move_pin: movePin,
         donor: d.blood_group ? { ...d, last_donation: d.last_donation || null } : null });
-      await refresh(); onSaved(r); nav("/profile", { replace: true }); window.scrollTo(0, 0);
+      await refresh(); onSaved(r); nav(pageOf(uid), { replace: true }); window.scrollTo(0, 0);
     } catch (x) { setErr(x); } finally { setBusy(false); }
   }
   async function upload(x: File | undefined) {
@@ -126,24 +158,24 @@ function Edit({ p, onSaved, onPhoto }: { p: ProfileT; onSaved: (x: ProfileT) => 
     try {
       let data: string;
       try { data = await squareJpeg(x); } catch { throw new Error("unreadable"); }
-      await api.put("/api/profile/photo", { data }); setPhoto("done"); onPhoto();
+      await api.put(`${apiOf(uid)}${uid ? "" : "profile/"}photo`, { data }); setPhoto("done"); onPhoto();
     } catch (e) { setPhotoErr(e); setPhoto(""); }
     if (file.current) file.current.value = "";
   }
   const er = (k: string) => (tried ? bad[k] : undefined);
   const today = new Date(Date.now() + 6 * 3600e3).toISOString().slice(0, 10);
   return (
-    <Shell className="max-w-3xl py-10">
+    <Page uid={uid}>
       <div ref={top} />
-      <PageHeader title={t("edit")} />
+      {uid ? <><h2 className="mb-4 text-xl font-semibold">{t("admProfile.editTitle", { name: p.user.full_name })}</h2><div className="mb-6"><Notice tone="warn">{t("admProfile.editNotice")}</Notice></div></> : <PageHeader title={t("edit")} />}
       <form onSubmit={save} className="flex flex-col gap-6" noValidate>
         <Card className="flex flex-wrap items-center gap-5">
-          <Avatar p={p} />
+          <Avatar p={p} uid={uid} />
           <div className="flex flex-1 flex-col gap-2">
             <h2 className="font-semibold">{t("photo")}</h2>
             <input ref={file} type="file" accept="image/*" className="sr-only" id="photo-file" aria-label={t("photoChoose")} tabIndex={-1} onChange={(e) => upload(e.target.files?.[0])} />
             <div className="flex flex-wrap gap-2"><Button type="button" variant="outline" loading={photo === "busy"} onClick={() => file.current?.click()}>{t("photoChoose")}</Button>
-              {p.has_photo && <Button type="button" variant="ghost" onClick={async () => { setPhotoErr(null); try { await api.del("/api/profile/photo"); setPhoto(""); onPhoto(); } catch (x) { setPhotoErr(x); } }}>{t("photoRemove")}</Button>}</div>
+              {p.has_photo && <Button type="button" variant="ghost" onClick={async () => { setPhotoErr(null); try { await api.del(`${apiOf(uid)}${uid ? "" : "profile/"}photo`); setPhoto(""); onPhoto(); } catch (x) { setPhotoErr(x); } }}>{t("photoRemove")}</Button>}</div>
             <p className="text-xs text-muted" aria-live="polite">{photo === "done" ? t("photoSaved") : t("photoHint")}</p>
             {photoErr ? <p role="alert" className="text-sm text-bad">{photoErr instanceof Error && photoErr.message === "unreadable" ? t("errors.PHOTO_INVALID") : errorText(t as never, photoErr)}</p> : null}
           </div>
@@ -151,9 +183,9 @@ function Edit({ p, onSaved, onPhoto }: { p: ProfileT; onSaved: (x: ProfileT) => 
         <Card className="flex flex-col gap-4">
           <h2 className="font-semibold">{t("basic")}</h2>
           <div className="grid gap-4 sm:grid-cols-2">
-            <Field label={t("name")} required error={er("full_name")}>{(id) => <Input id={id} value={f.full_name} maxLength={120} aria-invalid={!!er("full_name")} autoComplete="name" onChange={(e) => set("full_name", e.target.value)} />}</Field>
+            <Field label={t("name")} required error={er("full_name")}>{(id) => <Input id={id} value={f.full_name} maxLength={120} aria-invalid={!!er("full_name")} autoComplete={uid ? "off" : "name"} onChange={(e) => set("full_name", e.target.value)} />}</Field>
             <Field label={t("username")} hint={t("usernameHint")} error={er("username")}>{(id) => <Input id={id} value={f.username} maxLength={20} aria-invalid={!!er("username")} autoCapitalize="none" onChange={(e) => set("username", e.target.value.toLowerCase())} />}</Field>
-            <Field label={t("phone")} required error={er("phone")}>{(id) => <Input id={id} type="tel" value={f.phone} aria-invalid={!!er("phone")} autoComplete="tel" onChange={(e) => set("phone", e.target.value)} />}</Field>
+            <Field label={t("phone")} required error={er("phone")}>{(id) => <Input id={id} type="tel" value={f.phone} aria-invalid={!!er("phone")} autoComplete={uid ? "off" : "tel"} onChange={(e) => set("phone", e.target.value)} />}</Field>
             <Field label={t("email")} hint={t("emailFixed")}>{(id) => <Input id={id} value={p.user.email} disabled />}</Field>
             <Field label={`${t("birth")} (${t("common:common.optional")})`}>{(id) => <Input id={id} type="date" min="1900-01-01" max={today} value={f.birth_date} onChange={(e) => set("birth_date", e.target.value)} />}</Field>
             <Field label={`${t("gender")} (${t("common:common.optional")})`}>{(id) => <Select id={id} value={f.gender} onChange={(e) => set("gender", e.target.value)}><option value="">—</option>{["female", "male", "other", "no_answer"].map((g) => <option key={g} value={g}>{t(`genders.${g}`)}</option>)}</Select>}</Field>
@@ -162,8 +194,8 @@ function Edit({ p, onSaved, onPhoto }: { p: ProfileT; onSaved: (x: ProfileT) => 
         </Card>
         <Card className="flex flex-col gap-4">
           <h2 className="font-semibold">{t("blood")}</h2>
-          {!p.donor && <p className="text-sm text-muted">{t("donorHint")}</p>}
-          <BloodGroupPicker value={d.blood_group} onChange={(g) => setD({ ...d, blood_group: g })} label={t("group")} />
+          {!p.donor && <p className="text-sm text-muted">{t(uid ? "admProfile.notDonor" : "donorHint")}</p>}
+          {(!uid || p.donor) && <BloodGroupPicker value={d.blood_group} onChange={(g) => setD({ ...d, blood_group: g })} label={t("group")} />}
           {d.blood_group && <>
             <div className="grid gap-4 sm:grid-cols-2">
               <Field label={t("last")} hint={t("common:donor.never")}>{(id) => <Input id={id} type="date" max={today} value={d.last_donation} onChange={(e) => setD({ ...d, last_donation: e.target.value })} />}</Field>
@@ -175,25 +207,25 @@ function Edit({ p, onSaved, onPhoto }: { p: ProfileT; onSaved: (x: ProfileT) => 
         </Card>
         <Card className="flex flex-col gap-4">
           <h2 className="font-semibold">{t("address")}</h2>
-          <p className="text-sm text-muted">{t("addressPrivate")}</p>
+          {!uid && <p className="text-sm text-muted">{t("addressPrivate")}</p>}
           <LocationPicker value={place} onChange={setPlace} />
-          <CustomPlace value={custom} parent={place} onChange={setCustom} />
+          {uid ? custom && <p className="text-sm">{custom.name} · {t(`level.${custom.level}`)}</p> : <CustomPlace value={custom} parent={place} onChange={setCustom} />}
           <Field label={t("postcodeOpt")} error={er("postcode")}>{(id) => <Input id={id} inputMode="numeric" maxLength={4} value={f.postcode} aria-invalid={!!er("postcode")} onChange={(e) => set("postcode", e.target.value.replace(/\D/g, ""))} />}</Field>
           {er("place") && <p role="alert" className="text-sm font-medium text-bad">{bad.place}</p>}
-          {moved && <Toggle checked={movePin} onChange={setMovePin} label={t("movePin")} />}
+          {moved && !uid && <Toggle checked={movePin} onChange={setMovePin} label={t("movePin")} />}
         </Card>
-        <Card className="flex flex-col gap-2">
+        {!uid && <Card className="flex flex-col gap-2">
           <h2 className="font-semibold">{t("visible")}</h2>
           <p className="mb-1 text-sm text-muted">{t("visibleText")}</p>
           <Toggle checked={f.show_photo} onChange={(v) => set("show_photo", v)} label={t("showPhoto")} />
           <Toggle checked={f.show_district} onChange={(v) => set("show_district", v)} label={t("showDistrict")} />
           <Toggle checked={f.show_bio} onChange={(v) => set("show_bio", v)} label={t("showBio")} />
-        </Card>
+        </Card>}
         {tried && Object.keys(bad).length > 0 && <p role="alert" className="text-sm font-medium text-bad">{t("common:errors.VALIDATION_ERROR")} {Object.values(bad)[0]}</p>}
         <ErrorBox error={err} />
-        <div className="flex flex-wrap gap-3"><Button type="submit" loading={busy}>{t("common:common.save")}</Button><LinkButton to="/profile" variant="light">{t("common:common.cancel")}</LinkButton></div>
+        <div className="flex flex-wrap gap-3"><Button type="submit" loading={busy}>{t("common:common.save")}</Button><LinkButton to={pageOf(uid)} variant="light">{t("common:common.cancel")}</LinkButton></div>
         <p className="sr-only" aria-live="polite">{summary(place, lang)}</p>
       </form>
-    </Shell>
+    </Page>
   );
 }

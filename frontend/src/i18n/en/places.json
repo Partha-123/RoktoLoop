@@ -49,7 +49,7 @@
  "notNow": "Not now",
  "alertsLink": "Alert settings, map point and notifications",
  "privateNote": "Your phone and email are never shown on your public page.",
- "addressPrivate": "Only you can see your address. Others never see it, unless you choose to show your district.",
+ "addressPrivate": "Only you and RoktoLoop admins can see your address. Others never see it, unless you choose to show your district.",
  "visible": "What others can see",
  "visibleText": "Only signed-in users, only on your public donor page. Your phone, email, full name and address are never shown there.",
  "showPhoto": "Show my photo",
@@ -170,6 +170,31 @@
  "areaExact": "{{group}} donors: {{n}}",
  "expandedTotal": "Within {{km}} km: {{n}}",
  "areaPrivacy": "Counts only. Names, phone numbers and positions are never shown, and numbers under 5 are hidden. Donors who haven't set an address are not counted by area.",
+ "admProfile": {
+  "link": "Profile",
+  "open": "Profile of {{name}}",
+  "back": "All users",
+  "title": "User profile",
+  "editTitle": "Edit {{name}}'s profile",
+  "notice": "These are this user's private details. Every view and change is recorded in the audit log.",
+  "editNotice": "Correct only what the user asked for or what you have checked. Changes apply at once and are recorded in the audit log. Email, password and public visibility can be changed only by the user.",
+  "saved": "The profile is saved.",
+  "notDonor": "This user is not a donor. Only they can become one.",
+  "account": "Account",
+  "role": "Role",
+  "state": "Status",
+  "active": "Active",
+  "inactive": "Deactivated",
+  "joined": "Joined",
+  "nothing": "Nothing",
+  "photoAlt": "Profile photo of {{name}}",
+  "roles": {
+   "member": "Member",
+   "volunteer": "Volunteer",
+   "hospital_staff": "Hospital staff",
+   "admin": "Admin"
+  }
+ },
  "hospEdit": {
   "title": "Edit {{name}}",
   "hours": "Opening hours",
@@ -263,6 +288,7 @@
  "errors": {
   "NAME_TOO_SHORT": "Enter your full name.",
   "INVALID_BIRTH_DATE": "Check the date of birth.",
+  "PROFILE_CHANGED": "This profile was changed in the meantime. Reload the page and try again.",
   "USERNAME_TAKEN": "That username is taken.",
   "LOCATION_UNKNOWN": "That place was not found. Choose it again.",
   "LOCATION_MISMATCH": "Those places don't belong together. Choose the address again.",

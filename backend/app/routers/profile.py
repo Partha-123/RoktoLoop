@@ -99,8 +99,14 @@ class ProfileIn(BaseModel):
 
 @router.put("/profile", dependencies=[Depends(rate_limit("profile", 60, 3600))])
 def put_profile(body: ProfileIn, user: User = Depends(current_user), db: Session = Depends(get_db)):
-    """Everything is validated first; nothing is saved unless all of it is valid."""
-    now, today = utcnow(), dhaka_date(utcnow())
+    save(db, user, body, utcnow())
+    db.commit()
+    return out(db, user)
+
+
+def save(db: Session, user: User, body: ProfileIn, now, note: str = "profile form") -> None:
+    """Everything is validated first; nothing is saved unless all of it is valid. The caller commits."""
+    today = dhaka_date(now)
     phone = normalize_phone(body.phone)
     if phone is None:
         raise api_error(422, "INVALID_PHONE")
@@ -155,7 +161,7 @@ def put_profile(body: ProfileIn, user: User = Depends(current_user), db: Session
                 DonationRecord.donor_id == user.id, DonationRecord.verification != "revoked"))}
             if body.donor.last_donation not in known:
                 from ..services.donations import add_self_reported
-                add_self_reported(db, user, "whole_blood", body.donor.last_donation, now, "profile form")
+                add_self_reported(db, user, "whole_blood", body.donor.last_donation, now, note)
         elig.sync_last_donation(db, user.id)
         was = donor_status(d)
         d.available = body.donor.status != "not_donating"
@@ -172,8 +178,7 @@ def put_profile(body: ProfileIn, user: User = Depends(current_user), db: Session
         rows = loc.by_ids(db, (slots["upazila_id"], slots["city_corporation_id"], slots["district_id"]))
         d.area_label = ", ".join(rows[i].name_en for i in (slots["upazila_id"] or slots["city_corporation_id"],
                                                            slots["district_id"]) if i in rows)[:120]
-    db.commit()
-    return out(db, user)
+    db.flush()
 
 
 class PhotoIn(BaseModel):
@@ -190,8 +195,14 @@ def sniff(b: bytes) -> str | None:
 
 @router.put("/profile/photo", dependencies=[Depends(rate_limit("photo", 20, 3600))])
 def put_photo(body: PhotoIn, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    p = store_photo(db, user, body.data)
+    db.commit()
+    return {"ok": True, "photo_version": int(p.updated_at.timestamp())}
+
+
+def store_photo(db: Session, user: User, data: str) -> UserProfile:
     try:
-        raw = base64.b64decode(body.data, validate=True)
+        raw = base64.b64decode(data, validate=True)
     except (binascii.Error, ValueError):
         raise api_error(422, "PHOTO_INVALID")
     kind = sniff(raw)
@@ -206,16 +217,19 @@ def put_photo(body: PhotoIn, user: User = Depends(current_user), db: Session = D
         p = UserProfile(user_id=user.id)
         db.add(p)
     p.photo, p.photo_type, p.updated_at = raw, kind, utcnow()
-    db.commit()
-    return {"ok": True, "photo_version": int(p.updated_at.timestamp())}
+    return p
+
+
+def clear_photo(db: Session, user: User) -> None:
+    p = db.get(UserProfile, user.id)
+    if p:
+        p.photo, p.photo_type, p.updated_at = None, "", utcnow()
 
 
 @router.delete("/profile/photo")
 def delete_photo(user: User = Depends(current_user), db: Session = Depends(get_db)):
-    p = db.get(UserProfile, user.id)
-    if p:
-        p.photo, p.photo_type, p.updated_at = None, "", utcnow()
-        db.commit()
+    clear_photo(db, user)
+    db.commit()
     return {"ok": True}
 
 

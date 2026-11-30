@@ -7,7 +7,7 @@ import { FindDonors, HospitalDetail, Hospitals } from "./pages/Places";
 import { Dashboard, DonorProfile, Forgot, Login, Notifications, Register, Reset, Settings } from "./pages/Account";
 import { AdminAudit, AdminFulfilment, AdminLayout, AdminOverview, AdminPolicy, AdminRequests, AdminUsers } from "./pages/admin/Admin";
 import { AdminDirectory, AdminDonations, AdminPlans, AdminRules } from "./pages/admin/AdminExtra";
-import Profile from "./pages/Profile";
+import Profile, { AdminProfile } from "./pages/Profile";
 import { AdminPlaces } from "./pages/admin/AdminPlaces";
 import { JoinPool, MyDonations, PlanDetail, Plans, PublicProfile } from "./pages/Features";
 
@@ -49,6 +49,7 @@ export default function App() {
           <Route path="requests/:id" element={<AdminFulfilment />} />
           <Route path="policy" element={<AdminPolicy />} />
           <Route path="users" element={<RequireAuth roles={["admin"]}><AdminUsers /></RequireAuth>} />
+          <Route path="users/:id" element={<RequireAuth roles={["admin"]}><AdminProfile /></RequireAuth>} />
           <Route path="hospitals" element={<RequireAuth roles={["admin"]}><AdminDirectory /></RequireAuth>} />
           <Route path="places" element={<RequireAuth roles={["admin"]}><AdminPlaces /></RequireAuth>} />
           <Route path="donations" element={<RequireAuth roles={["admin"]}><AdminDonations /></RequireAuth>} />
