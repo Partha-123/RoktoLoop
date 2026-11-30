@@ -134,7 +134,7 @@ function Edit({ p, onSaved, onPhoto }: { p: ProfileT; onSaved: (x: ProfileT) => 
   const today = new Date(Date.now() + 6 * 3600e3).toISOString().slice(0, 10);
   return (
     <Shell className="max-w-3xl py-10">
-      <div ref={top} className="scroll-mt-20" />
+      <div ref={top} />
       <PageHeader title={t("edit")} />
       <form onSubmit={save} className="flex flex-col gap-6" noValidate>
         <Card className="flex flex-wrap items-center gap-5">

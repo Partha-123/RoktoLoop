@@ -222,7 +222,7 @@ export function Dashboard() {
           )}
         </Card>
 
-        <Card id="requests" className="scroll-mt-24 lg:col-span-2">
+        <Card id="requests" className="lg:col-span-2">
           <h2 className="mb-4 text-lg font-semibold">{t("dash.myRequestsTitle")}</h2>
           {mine.loading ? <Loading /> : !mine.data?.length ? <Empty>{t("dash.noRequests")}</Empty> : (
             <ul className="grid gap-3 md:grid-cols-2">{mine.data.map((r) => (
@@ -415,7 +415,7 @@ export function Settings() {
         <p className="mb-3 text-sm text-muted">{t("settings.languageHint")}</p>
         <LangSwitch />
       </Card>
-      <Card id="account" className="scroll-mt-24">
+      <Card id="account">
         <h2 className="mb-4 font-semibold">{t("settings.account")}</h2>
         <form className="flex flex-col gap-4" onSubmit={async (e) => { e.preventDefault(); setSaved(false); setErr(null); try { await api.patch("/api/auth/me", f); await refresh(); setSaved(true); } catch (x) { setErr(x); } }}>
           <Field label={t("auth.name")}>{(id) => <Input id={id} value={f.full_name} onChange={(e) => setF({ ...f, full_name: e.target.value })} />}</Field>
@@ -428,7 +428,7 @@ export function Settings() {
             <Button type="button" variant="ghost" onClick={async () => { await api.post("/api/auth/logout-all"); await refresh(); nav("/login"); }}>{t("nav.logoutAll")}</Button></div>
         </form>
       </Card>
-      <Card id="privacy" className="mt-6 scroll-mt-24">
+      <Card id="privacy" className="mt-6">
         <h2 className="mb-3 font-semibold">{t("optionsMenu.privacyLocation")}</h2>
         <p className="mb-2 text-sm text-muted">{t("settings.phonePrivacy")}</p>
         <p className="mb-4 text-sm text-muted">{t(me?.is_donor ? "settings.locationDonor" : "settings.locationNone")}</p>

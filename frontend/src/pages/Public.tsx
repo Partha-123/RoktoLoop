@@ -4,6 +4,7 @@ import { useApi } from "../lib/useApi";
 import { num } from "../lib/format";
 import type { Lang } from "../lib/types";
 import { Card, Eyebrow, LinkButton, LogoMark, PageHeader, Shell } from "../components/ui";
+import { TeamSection } from "../components/TeamSection";
 
 interface Stats { donors: number; hospitals: number; open_requests: number; bags_confirmed: number; demo_mode: boolean }
 
@@ -158,15 +159,15 @@ export function Faq() {
 
 export function About() {
   const { t } = useTranslation();
-  const team = [["Pabitro Chandra Shil", "232-35-467"], ["Prachurjo Sarker Kabbyo", "232-35-111"], ["Partha Chandra Sarker", "232-35-276"]];
   return (
-    <Shell className="max-w-3xl py-10">
-      <PageHeader title={t("about.title")} lead={t("about.lead")} />
-      <div className="flex flex-col gap-4 text-lg leading-relaxed text-ink/80"><p>{t("about.p1")}</p><p>{t("about.p2")}</p></div>
-      <Card className="mt-8"><h2 className="mb-2 font-semibold">{t("about.honest")}</h2><p className="text-muted">{t("about.honestText")}</p></Card>
-      <h2 className="mb-3 mt-8 text-lg font-semibold">{t("about.teamTitle")}</h2>
-      <ul className="grid gap-3 sm:grid-cols-3">{team.map(([n, id]) => <li key={id} className="rounded-card-sm border border-line p-4"><div className="font-medium">{n}</div><div className="text-sm text-muted">{id}</div></li>)}</ul>
-    </Shell>
+    <>
+      <Shell className="max-w-3xl pt-10">
+        <PageHeader title={t("about.title")} lead={t("about.lead")} />
+        <div className="flex flex-col gap-4 text-lg leading-relaxed text-ink/80"><p>{t("about.p1")}</p><p>{t("about.p2")}</p></div>
+        <Card className="mt-8"><h2 className="mb-2 font-semibold">{t("about.honest")}</h2><p className="text-muted">{t("about.honestText")}</p></Card>
+      </Shell>
+      <TeamSection />
+    </>
   );
 }
 

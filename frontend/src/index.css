@@ -3,7 +3,7 @@
 @tailwind utilities;
 
 @layer base {
-  html { -webkit-font-smoothing: antialiased; -webkit-text-size-adjust: 100%; }
+  html { scroll-padding-top: 5rem; -webkit-font-smoothing: antialiased; -webkit-text-size-adjust: 100%; }
   body { @apply bg-white text-ink; }
   html[lang="bn"] body { @apply font-bn; line-height: 1.7; }
   html[lang="bn"] h1, html[lang="bn"] h2, html[lang="bn"] h3 { line-height: 1.3; letter-spacing: 0; }
