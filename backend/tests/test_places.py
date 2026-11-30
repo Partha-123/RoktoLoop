@@ -526,3 +526,46 @@ def test_bulk_import_locations(places):
     assert a.post(u + "/preview", json={"format": "json", "content": json.dumps([{"a": 1}] * 2001)}).status_code == 413
     with SessionLocal() as db:
         assert db.scalar(select(CustomLocation)) is None
+
+
+def test_hospital_edit_form_saves_clears_and_survives_imports(places):
+    from import_hospitals_osm import import_elements
+    el = [{"type": "node", "id": 77, "lat": 24.25, "lon": 89.92, "tags": {"amenity": "hospital", "name": "Old Name Hospital",
+           "phone": "0123", "emergency": "yes"}}]
+    area = {"node/77": {4: ("Dhaka", ""), 5: ("Tangail", ""), 6: ("Mirzapur", "")}}
+    with SessionLocal() as db:
+        import_elements(db, el, area, utcnow())
+        db.commit()
+        hid = db.scalar(select(Hospital.id).where(Hospital.osm_id == "node/77"))
+    a, u = make_admin(), f"/api/admin/hospitals/{hid}/details"
+    r = a.patch(u, json={"name_en": "  Correct Name Hospital ", "phone": "", "has_emergency": True, "aliases": ["Old Name Hospital"],
+                         "division_id": "x", "district_id": TANGAIL, "upazila_id": SADAR, "city_corporation_id": None, "thana_id": None})
+    assert r.status_code == 200, r.text
+    assert (r.json()["name_en"], r.json()["phone"], r.json()["upazila"]) == ("Correct Name Hospital", "", "Tangail Sadar")
+    assert a.patch(u, json={"has_emergency": None}).json()["has_emergency"] is None
+    assert a.patch(u, json={"description": "x"}).json()["district_id"] == TANGAIL  # a text edit leaves the place alone
+    for bad in ({"name_en": "    "}, {"postcode": "12"}, {"lat": 10}, {"facility_type": "spa"}, {"ownership": "king"},
+                {"district_id": TANGAIL, "upazila_id": "nope"}):
+        assert a.patch(u, json=bad).status_code == 422, bad
+    for q in ("Correct Name", "Old Name"):
+        assert [x["id"] for x in a.get("/api/hospitals", params={"q": q}).json()] == [hid]
+    with SessionLocal() as db:  # a later refresh keeps what the admin corrected, and still refreshes the rest
+        el[0]["tags"]["website"] = "https://example.org"
+        import_elements(db, el, area, utcnow())
+        db.commit()
+        h = db.get(Hospital, hid)
+        assert (h.name_en, h.phone, h.upazila, h.website) == ("Correct Name Hospital", "", "Tangail Sadar", "https://example.org")
+        from import_locations import place_hospitals
+        place_hospitals(db, None, {"node/77": el[0]["tags"]})
+        assert h.has_emergency is None
+        log = db.scalars(select(AuditLog).where(AuditLog.action == "edit_hospital")).all()
+        assert len(log) == 3 and "name_en" in log[0].detail
+
+
+def test_only_admins_edit_hospitals(places):
+    with SessionLocal() as db:
+        db.add(Hospital(id="edh", name_en="Guarded Hospital", lat=24.0, lon=90.0))
+        db.commit()
+    for c in (client(), make_donor("edit@test.bd", "01711999888")):
+        assert c.patch("/api/admin/hospitals/edh/details", json={"name_en": "Hacked"}).status_code in (401, 403)
+    assert make_admin().patch("/api/admin/hospitals/nope/details", json={"name_en": "Nothing"}).status_code == 404

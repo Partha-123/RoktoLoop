@@ -59,7 +59,7 @@ python scripts/import_hospitals_osm.py --dry-run              # report only
 2. **Areas.** A second query maps each facility to its OSM administrative boundaries: division (admin level 4), district (5), upazila (6). It covers 8 divisions, 64 districts and 476 upazila boundaries. Spellings are normalised (Chittagong→Chattogram, Comilla→Cumilla, Jessore→Jashore, Bogra→Bogura, "Bandarban Hill"→Bandarban).
 3. **Classification** (`roktoloop_core/hospitals.py: classify`) from OSM tags and the name.
 4. **De-duplication.** Two places are the same when the names are very similar (similarity ≥ 0.88, also comparing the Bangla/English sound-alike key) and they are within 300 m. An identical normalised name within 1 km also counts. The other spelling becomes an alias.
-5. **Repeatable.** Rows are matched by OSM id and refreshed. Admin-verified names and positions are never overwritten. Admin or community rows only get empty fields filled. Nothing is deleted; places missing from a later extract are counted in the report.
+5. **Repeatable.** Rows are matched by OSM id and refreshed. Admin-verified names and positions are never overwritten, nor is any value an admin changed with Edit (taken from the audit log). Admin or community rows only get empty fields filled. Nothing is deleted; places missing from a later extract are counted in the report.
 
 A second run on the same data added 0 rows (checked).
 
@@ -90,6 +90,6 @@ Indexes: `(lat, lon)`, `district`, `(division, district, upazila)`, `(is_active,
 
 * Coverage numbers.
 * The verification queue and a list of all hospitals by state.
-* Edit details: names, type, areas, contact, position, aliases, and a logo only with a permission record (see [BADGES.md](BADGES.md)).
+* **Edit** (on each hospital in Admin → Hospitals): names, type, areas, contact, position, aliases, and a logo only with a permission record (see [BADGES.md](BADGES.md)).
 * Approve, reject, merge, deactivate.
 * Refreshing the data from OSM is a command (above), not a web button, because the download takes minutes and should run from a laptop or a one-off job.

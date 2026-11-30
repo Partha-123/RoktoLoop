@@ -19,6 +19,7 @@ from sqlalchemy import select  # noqa: E402
 from app.db import SessionLocal  # noqa: E402
 from app.models import Hospital, Location, utcnow  # noqa: E402
 from app.services.locations import coverage, upsert  # noqa: E402
+from app.services.directory import admin_edits  # noqa: E402
 from roktoloop_core.hospitals import classify, ownership  # noqa: E402
 from roktoloop_core.locations import Polygons  # noqa: E402
 
@@ -38,12 +39,14 @@ def place_hospitals(db, polys: Polygons | None, tags: dict[str, dict]) -> Counte
     st: Counter = Counter()
     locs = {x.id: x for x in db.scalars(select(Location).where(Location.level.in_(
         ("division", "district", "upazila", "city_corporation"))))}
+    edits = admin_edits(db)
     for h in db.scalars(select(Hospital)):
+        mine = edits.get(h.id, set())  # values an admin corrected by hand stay
         code = polys.find(h.lat, h.lon) if polys and not h.coords_approx else None
         x = locs.get(code) if code else None
         if polys and x is None:
             st["outside_every_polygon"] += 1
-        if x and (h.verification != "verified" or not h.district_id):
+        if x and not mine & {"district_id", "upazila_id", "city_corporation_id", "thana_id"} and (h.verification != "verified" or not h.district_id):
             if h.district and locs[x.district_id].name_en != h.district:
                 st["district_corrected"] += 1
             h.division_id, h.district_id = x.division_id, x.district_id
@@ -56,11 +59,12 @@ def place_hospitals(db, polys: Polygons | None, tags: dict[str, dict]) -> Counte
         if t and h.source == "osm" and h.verification != "verified":
             kind = classify(t)
             st["type_changed"] += kind != h.facility_type
-            h.facility_type, h.ownership = kind, ownership(t, kind)
-            h.postcode = (t.get("addr:postcode") or "")[:10]
-            h.opening_hours = (t.get("opening_hours") or "")[:200]
-            h.has_emergency = {"yes": True, "no": False}.get(t.get("emergency", ""))
-            h.emergency_phone = (t.get("emergency:phone") or t.get("contact:emergency") or "")[:40]
+            for k, v in dict(facility_type=kind, ownership=ownership(t, kind), postcode=(t.get("addr:postcode") or "")[:10],
+                             opening_hours=(t.get("opening_hours") or "")[:200],
+                             has_emergency={"yes": True, "no": False}.get(t.get("emergency", "")),
+                             emergency_phone=(t.get("emergency:phone") or t.get("contact:emergency") or "")[:40]).items():
+                if k not in mine:
+                    setattr(h, k, v)
             st["facts_updated"] += 1
     return st
 

@@ -134,7 +134,11 @@ def edit_details(hid: str, body: HospitalEdit, user: User = Depends(admin_only),
     h = db.get(Hospital, hid)
     if h is None:
         raise api_error(404, "NOT_FOUND")
-    ch = body.model_dump(exclude_none=True)
+    ch = {k: v.strip() if isinstance(v, str) else v for k, v in body.model_dump(exclude_none=True).items()}
+    if len(ch.get("name_en", "xxx")) < 3:
+        raise api_error(422, "VALIDATION_ERROR")
+    if "has_emergency" in body.model_fields_set and body.has_emergency is None:
+        ch["has_emergency"] = None  # back to "unknown"
     if "facility_type" in ch and ch["facility_type"] not in directory.facility_types():
         raise api_error(422, "INVALID_FACILITY_TYPE")
     if ch.get("logo_url"):
@@ -143,7 +147,8 @@ def edit_details(hid: str, body: HospitalEdit, user: User = Depends(admin_only),
         if not (ch.get("logo_permission_note") or h.logo_permission_note).strip():
             # Real logos only with the hospital's permission (see docs/BADGES.md).
             raise api_error(422, "LOGO_PERMISSION_REQUIRED")
-    if set(ch) & {"district_id", "upazila_id", "city_corporation_id", "thana_id"}:
+    # One chain of places, sent together: a missing one means "none".
+    if {"district_id", "upazila_id", "city_corporation_id", "thana_id"} & body.model_fields_set:
         ch |= place_fields(db, ch)
     if ch.get("website") and not ch["website"].startswith(("https://", "http://")):
         raise api_error(422, "WEBSITE_INVALID")

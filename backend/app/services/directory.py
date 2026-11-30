@@ -242,5 +242,13 @@ def merge(db: Session, src: Hospital, dst: Hospital, admin: User, now: datetime)
     return moved
 
 
+def admin_edits(db: Session) -> dict[str, set[str]]:
+    """Fields an admin changed by hand, per hospital (from the audit log). Imports must not overwrite them."""
+    out: dict[str, set[str]] = {}
+    for target, detail in db.execute(select(AuditLog.target, AuditLog.detail).where(AuditLog.action == "edit_hospital")):
+        out.setdefault(target.removeprefix("hospital:"), set()).update(detail or {})
+    return out
+
+
 def facility_types() -> tuple[str, ...]:
     return FACILITY_TYPES

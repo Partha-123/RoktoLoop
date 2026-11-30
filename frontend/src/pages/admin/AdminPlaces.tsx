@@ -118,7 +118,7 @@ function Browse({ onDone }: { onDone: () => void }) {
   );
 }
 
-const TYPES = ["govt_medical_college", "medical_college", "district_hospital", "general_hospital", "upazila_health_complex", "specialized", "private_hospital", "hospital", "clinic", "specialized_clinic", "community_clinic", "diagnostic", "blood_bank", "emergency_center"];
+export const TYPES = ["govt_medical_college", "medical_college", "district_hospital", "general_hospital", "upazila_health_complex", "specialized", "private_hospital", "hospital", "clinic", "specialized_clinic", "community_clinic", "diagnostic", "blood_bank", "emergency_center"];
 
 function AddFacility() {
   const { t } = useTranslation("places");

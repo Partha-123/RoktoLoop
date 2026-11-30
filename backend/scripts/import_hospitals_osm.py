@@ -34,6 +34,7 @@ from sqlalchemy import select  # noqa: E402
 
 from app.db import SessionLocal  # noqa: E402
 from app.models import Hospital  # noqa: E402
+from app.services.directory import admin_edits  # noqa: E402
 from roktoloop_core.hospitals import classify, is_duplicate, search_key  # noqa: E402
 
 OVERPASS_MIRRORS = [
@@ -106,6 +107,7 @@ def import_elements(db, facilities: list[dict], admin: dict, now: datetime) -> C
     """Insert/refresh hospitals from OSM elements. Pure database work, no network
     (tested in tests/test_features.py)."""
     stats: Counter = Counter()
+    edited = admin_edits(db)
     existing = list(db.scalars(select(Hospital)))
     by_osm = {h.osm_id: h for h in existing if h.osm_id}
     grid: dict[tuple[int, int], list[Hospital]] = defaultdict(list)  # ~1 km buckets for duplicate checks
@@ -153,6 +155,8 @@ def import_elements(db, facilities: list[dict], admin: dict, now: datetime) -> C
             for k, v in fields.items():
                 if k in ("name_en", "lat", "lon") and h.verification == "verified":
                     continue  # an admin checked this row: keep their name and position
+                if k in edited.get(h.id, ()):
+                    continue  # an admin corrected this value
                 setattr(h, k, v)
             h.licence, h.updated_at = LICENCE, now
             h.search_key = search_key(h.name_en, h.name_bn, *(h.aliases or []))
@@ -168,7 +172,7 @@ def import_elements(db, facilities: list[dict], admin: dict, now: datetime) -> C
             if name_en.lower() != dup.name_en.lower():
                 dup.aliases = list(dict.fromkeys([*(dup.aliases or []), name_en]))[:30]
             for k in ("name_bn", "district", "division", "upazila", "phone", "website"):
-                if not getattr(dup, k) and fields[k]:
+                if not getattr(dup, k) and fields[k] and k not in edited.get(dup.id, ()):
                     setattr(dup, k, fields[k])
             dup.search_key = search_key(dup.name_en, dup.name_bn, *(dup.aliases or []))
             stats["duplicates_merged"] += 1

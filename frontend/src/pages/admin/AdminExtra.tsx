@@ -8,7 +8,8 @@ import { useAuth } from "../../lib/auth";
 import { useApi } from "../../lib/useApi";
 import { dateTime, hospitalName, num } from "../../lib/format";
 import type { HospitalT, Lang } from "../../lib/types";
-import { Badge, Button, Card, Empty, ErrorBox, Field, Input, Loading, Notice, Select } from "../../components/ui";
+import { Badge, Button, Card, Dialog, Empty, ErrorBox, Field, Input, Loading, Notice, Select } from "../../components/ui";
+import { HospitalEdit, type EditableHospital } from "./HospitalEdit";
 
 function useTa() {
   const { t, i18n } = useTranslation();
@@ -17,7 +18,7 @@ function useTa() {
 
 /* ---------------------------------------------------------------- hospitals */
 interface Coverage { total: number; districts_with_data: number; missing_bangla_name: number; approximate_location: number; pending_suggestions: number; by_type: Record<string, number>; by_division: Record<string, number> }
-interface AdminHospital extends HospitalT { suggested_by?: string; possible_duplicates?: HospitalT[] }
+interface AdminHospital extends EditableHospital { suggested_by?: string; possible_duplicates?: HospitalT[] }
 
 export function AdminDirectory() {
   const { t, ta, tf, lang } = useTa();
@@ -27,8 +28,11 @@ export function AdminDirectory() {
   const list = useApi<{ total: number; items: AdminHospital[] }>(`/api/admin/hospitals?status=${status}&q=${encodeURIComponent(q)}&limit=50`);
   const [mergeTo, setMergeTo] = useState<Record<string, string>>({});
   const [err, setErr] = useState<unknown>(null);
+  const [editing, setEditing] = useState("");
+  const [hide, setHide] = useState<AdminHospital | null>(null);
+  const [done, setDone] = useState("");
   async function act(id: string, path: string, body: unknown) {
-    setErr(null);
+    setErr(null); setDone("");
     try { await api.post(`/api/admin/hospitals/${id}/${path}`, body); list.reload(); cov.reload(); } catch (x) { setErr(x); }
   }
   const c = cov.data;
@@ -48,27 +52,29 @@ export function AdminDirectory() {
       </Card>
       <Card>
         <div className="mb-4 flex flex-wrap items-end gap-3">
-          <Field label={tf("dir.type")}>{(id) => (
+          <Field label={ta("filterStatus")}>{(id) => (
             <Select id={id} value={status} onChange={(e) => setStatus(e.target.value)} className="w-auto">
-              {[["suggested", ta("queue")], ["", ta("all")], ["verified", "verified"], ["imported", "imported"], ["merged", "merged"], ["rejected", "rejected"], ["inactive", "inactive"]].map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+              {[["suggested", ta("queue")], ["", ta("all")], ...["verified", "imported", "merged", "rejected", "inactive"].map((s) => [s, ta(`st.${s}`)])].map(([v, l]) => <option key={v} value={v}>{l}</option>)}
             </Select>)}</Field>
           <Field label={t("hospitals.search")}>{(id) => <Input id={id} type="search" value={q} onChange={(e) => setQ(e.target.value)} />}</Field>
         </div>
-        <ErrorBox error={err} />
-        {list.loading ? <Loading /> : !list.data?.items.length ? <Empty>{ta("queueEmpty")}</Empty> : (
+        <ErrorBox error={err ?? list.error} />
+        {done && <div className="mb-3"><Notice tone="ok">{done}</Notice></div>}
+        {list.loading ? <Loading /> : !list.data?.items.length ? <Empty>{ta(status === "suggested" && !q ? "queueEmpty" : "noMatch")}</Empty> : (
           <ul className="flex flex-col gap-3">{list.data.items.map((h) => (
             <li key={h.id} className="rounded-card-sm border border-line p-3 text-sm">
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <div><div className="font-medium">{hospitalName(h, lang)} {h.name_bn && lang === "en" && <span lang="bn" className="text-muted">· {h.name_bn}</span>}</div>
                   <div className="text-muted">{[h.upazila, h.district, h.division].filter(Boolean).join(", ")} · {tf(`dir.types.${h.type}`)} · {h.source} · {h.lat.toFixed(4)}, {h.lon.toFixed(4)}{h.coords_approx ? ` (${tf("dir.approx")})` : ""}</div>
                   {h.suggested_by && <div className="text-muted">{ta("suggestedBy", { name: h.suggested_by })}</div>}</div>
-                <Badge tone={h.verification === "verified" ? "teal" : h.verification === "suggested" ? "amber" : "neutral"}>{h.verification}{h.is_active === false ? " · inactive" : ""}</Badge>
+                <Badge tone={h.verification === "verified" ? "teal" : h.verification === "suggested" ? "amber" : "neutral"}>{ta(`st.${h.verification}`)}{h.is_active === false ? ` · ${ta("st.inactive")}` : ""}</Badge>
               </div>
               {!!h.possible_duplicates?.length && <p className="mt-2 text-xs">{ta("possibleDup")}: {h.possible_duplicates.map((d) => `${d.name_en} (${d.distance_km} km, ${d.id.slice(0, 8)})`).join("; ")}</p>}
               <div className="mt-3 flex flex-wrap items-center gap-2">
                 {h.verification !== "verified" && h.verification !== "merged" && <Button variant="outline" onClick={() => act(h.id, "review", { action: "approve" })}>{ta("approve")}</Button>}
                 {h.verification === "suggested" && <Button variant="light" onClick={() => act(h.id, "review", { action: "reject" })}>{ta("reject")}</Button>}
-                {h.verification !== "merged" && <Button variant="ghost" onClick={() => act(h.id, "review", { action: h.is_active === false ? "activate" : "deactivate" })}>{h.is_active === false ? ta("activate") : ta("deactivate")}</Button>}
+                {h.verification !== "merged" && <Button variant="outline" aria-expanded={editing === h.id} onClick={() => { setDone(""); setEditing(editing === h.id ? "" : h.id); }}>{ta("edit")}</Button>}
+                {h.verification !== "merged" && <Button variant="ghost" onClick={() => (h.is_active === false ? act(h.id, "review", { action: "activate" }) : setHide(h))}>{h.is_active === false ? ta("activate") : ta("deactivate")}</Button>}
                 {h.verification !== "merged" && <>
                   <Select aria-label={ta("mergeInto")} value={mergeTo[h.id] ?? ""} onChange={(e) => setMergeTo({ ...mergeTo, [h.id]: e.target.value })} className="w-auto py-2">
                     <option value="">{ta("mergeInto")}</option>
@@ -77,9 +83,17 @@ export function AdminDirectory() {
                   <Button variant="light" disabled={!mergeTo[h.id]} onClick={() => act(h.id, "merge", { into: mergeTo[h.id] })}>{ta("merge")}</Button>
                 </>}
               </div>
+              {editing === h.id && <HospitalEdit h={h} onCancel={() => setEditing("")} onSaved={(x) => { setEditing(""); setDone(ta("editSaved", { name: hospitalName(x, lang) })); list.reload(); cov.reload(); }} />}
             </li>))}
           </ul>)}
       </Card>
+      <Dialog open={!!hide} onClose={() => setHide(null)} title={hide ? ta("hideTitle", { name: hospitalName(hide, lang) }) : ""}>
+        <p className="text-sm text-muted">{ta("hideText")}</p>
+        <div className="mt-5 flex flex-wrap gap-2">
+          <Button variant="danger" onClick={() => { const x = hide!; setHide(null); act(x.id, "review", { action: "deactivate" }); }}>{ta("deactivate")}</Button>
+          <Button variant="ghost" onClick={() => setHide(null)}>{t("common:common.cancel")}</Button>
+        </div>
+      </Dialog>
     </div>
   );
 }
