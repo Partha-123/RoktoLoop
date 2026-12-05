@@ -532,3 +532,22 @@ class ImportBatch(Base):
     created_ids: Mapped[list] = mapped_column(JSON, default=list)
     rolled_back_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+
+
+class StaffRequest(Base):
+    """A member asks to become hospital staff for one hospital. Only an admin can approve it; the
+    member never gets the role, or any edit rights, by asking."""
+    __tablename__ = "staff_requests"
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=uid)
+    user_id: Mapped[str] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    hospital_id: Mapped[str] = mapped_column(ForeignKey("hospitals.id"), index=True)
+    job_title: Mapped[str] = mapped_column(String(80))
+    note: Mapped[str] = mapped_column(String(300), default="")
+    status: Mapped[str] = mapped_column(String(10), default="pending", index=True)  # pending | approved | rejected | cancelled
+    review_note: Mapped[str] = mapped_column(String(200), default="")
+    reviewed_by: Mapped[str | None] = mapped_column(String(36), nullable=True)
+    reviewed_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+    user: Mapped[User] = relationship()
+    hospital: Mapped[Hospital] = relationship()
+    __table_args__ = (CheckConstraint("status IN ('pending','approved','rejected','cancelled')", name="ck_staff_request_status"),)

@@ -488,6 +488,7 @@
     "NETWORK": "Can't reach the server. Check your connection."
   },
   "optionsMenu": {
+    "hospitalStaff": "Hospital staff",
     "label": "Options menu",
     "navigation": "Navigation",
     "account": "Account & preferences",

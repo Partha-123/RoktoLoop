@@ -1,3 +1,4 @@
+import { AdminStaffRequests, PickStaffHospital } from "../Staff";
 import { useEffect, useState, type FormEvent } from "react";
 import { Link, NavLink, Outlet, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
@@ -127,20 +128,23 @@ export function AdminFulfilment() {
   );
 }
 
-interface UserRow { id: string; full_name: string; email: string; phone: string; role: string; hospital_id: string | null; is_active: boolean; is_demo: boolean; is_donor: boolean }
+interface UserRow { id: string; full_name: string; email: string; phone: string; role: string; hospital_id: string | null; hospital_name: string | null; is_active: boolean; is_demo: boolean; is_donor: boolean }
 
 export function AdminUsers() {
   const { t } = useTranslation();
   const [q, setQ] = useState("");
   const { data, loading, error, reload } = useApi<UserRow[]>(`/api/admin/users?q=${encodeURIComponent(q)}`);
-  const hospitals = useApi<HospitalT[]>("/api/hospitals?limit=200");
   const [err, setErr] = useState<unknown>(null);
+  const [picking, setPicking] = useState<UserRow | null>(null);
   async function patch(id: string, body: Record<string, unknown>) {
     setErr(null);
     try { await api.patch(`/api/admin/users/${id}`, body); reload(); } catch (e) { setErr(e); }
   }
   return (
     <div>
+      <AdminStaffRequests onDecided={reload} />
+      {picking && <PickStaffHospital key={picking.id} open name={picking.full_name} onClose={() => setPicking(null)}
+        onPick={async (hid) => { const u = picking; setPicking(null); await patch(u.id, { role: "hospital_staff", hospital_id: hid }); }} />}
       <div className="mb-4 max-w-sm"><Field label={t("common.search")}>{(id) => <Input id={id} type="search" value={q} onChange={(e) => setQ(e.target.value)} />}</Field></div>
       <ErrorBox error={error || err} onRetry={reload} />
       {loading ? <Loading /> : (
@@ -149,11 +153,11 @@ export function AdminUsers() {
             <div><div className="font-medium">{u.full_name} {u.is_demo && <Badge>demo</Badge>} {u.is_donor && <Badge tone="red">donor</Badge>}</div><div className="text-sm text-muted">{u.email} · {u.phone}</div></div>
             <div className="flex flex-wrap items-center gap-2">
               <Link to={`/admin/users/${u.id}`} aria-label={t("places:admProfile.open", { name: u.full_name })} className="inline-flex min-h-[44px] items-center rounded-full border border-line px-5 text-sm font-medium hover:bg-surface">{t("places:admProfile.link")}</Link>
-              <Select aria-label={t("admin.role")} className="w-40 py-2" value={u.role} onChange={(e) => patch(u.id, { role: e.target.value, ...(e.target.value === "hospital_staff" && !u.hospital_id ? { hospital_id: hospitals.data?.[0]?.id } : {}) })}>
+              <Select aria-label={t("admin.role")} className="w-40 py-2" value={u.role} onChange={(e) => (e.target.value === "hospital_staff" && !u.hospital_id ? setPicking(u) : patch(u.id, { role: e.target.value }))}>
                 {["member", "volunteer", "hospital_staff", "admin"].map((r) => <option key={r}>{r}</option>)}
               </Select>
-              {u.role === "hospital_staff" && <Select aria-label={t("admin.hospitalFor")} className="w-56 py-2" value={u.hospital_id ?? ""} onChange={(e) => patch(u.id, { hospital_id: e.target.value })}>
-                {hospitals.data?.map((h) => <option key={h.id} value={h.id}>{h.name_en}</option>)}</Select>}
+              {u.role === "hospital_staff" && <span className="text-sm">{u.hospital_name ? t("places:staff.admin.staffAt", { hospital: u.hospital_name }) : null}</span>}
+              {u.role === "hospital_staff" && <Button variant="outline" onClick={() => setPicking(u)}>{t("places:staff.admin.changeHospital")}</Button>}
               <Button variant={u.is_active ? "danger" : "outline"} onClick={() => patch(u.id, { is_active: !u.is_active })}>{u.is_active ? t("admin.deactivate") : t("admin.activate")}</Button>
             </div>
           </li>))}

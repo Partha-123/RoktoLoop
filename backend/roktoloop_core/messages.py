@@ -103,6 +103,12 @@ NOTIFICATIONS = {
                            "bn": "পরবর্তী নির্ধারিত অনুরোধ (তারিখ {due}) খোলা হয়েছে। প্রথমে নিয়মিত দাতাদের জানানো হচ্ছে।"},
     "PLAN_CYCLE_MISSED": {"en": "A scheduled cycle (due {due}) was missed because the scheduler did not run in time. Please create a request if blood is still needed.",
                           "bn": "নির্ধারিত সময়ে সিস্টেম চলেনি, তাই একটি চক্র (তারিখ {due}) বাদ পড়েছে। এখনো রক্ত লাগলে একটি অনুরোধ করুন।"},
+    "STAFF_REQUEST_NEW": {"en": "{name} asked to be hospital staff at {hospital}. Review it in Admin → Users.",
+                          "bn": "{name} {hospital}-এর হাসপাতাল কর্মী হতে চেয়েছেন। অ্যাডমিন → ব্যবহারকারী-তে যাচাই করুন।"},
+    "STAFF_REQUEST_APPROVED": {"en": "You are now hospital staff at {hospital}. Open \"My hospital\" from the menu.",
+                               "bn": "আপনি এখন {hospital_bn}-এর হাসপাতাল কর্মী। মেনু থেকে \"আমার হাসপাতাল\" খুলুন।"},
+    "STAFF_REQUEST_REJECTED": {"en": "Your request to be hospital staff at {hospital} was not approved.",
+                               "bn": "{hospital_bn}-এর হাসপাতাল কর্মী হওয়ার আপনার অনুরোধ অনুমোদিত হয়নি।"},
     "POOL_DONOR_JOINED": {"en": "{donor} joined your regular donor group.",
                           "bn": "{donor} আপনার নিয়মিত রক্তদাতা দলে যোগ দিয়েছেন।"},
 }

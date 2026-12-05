@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { api } from "../lib/api";
 import { hospitalName, num } from "../lib/format";
@@ -139,11 +140,13 @@ function SuggestDialog({ open, onClose, districts, initialName, onAdded }: { ope
   const [err, setErr] = useState<unknown>(null);
   useEffect(() => { if (open) { setF((x) => ({ ...x, name: x.name || initialName })); setErr(null); } }, [open, initialName]);
   async function submit(e: FormEvent) {
-    e.preventDefault(); setBusy(true); setErr(null);
+    // The picker usually sits inside another form (request, staff): keep this submit to itself.
+    e.preventDefault(); e.stopPropagation(); setBusy(true); setErr(null);
     try { onAdded(await api.post<HospitalT>("/api/hospitals/suggest", { ...f, lat: pin?.[0] ?? null, lon: pin?.[1] ?? null })); setF({ name: "", name_bn: "", district: "" }); setPin(null); }
     catch (x) { setErr(x); } finally { setBusy(false); }
   }
-  return (
+  // Rendered into <body>: a <form> inside another <form> makes the browser reload the page on submit.
+  return createPortal(
     <Dialog open={open} onClose={onClose} title={tf("dir.suggestTitle")}>
       <form onSubmit={submit} className="flex flex-col gap-4">
         <p className="text-sm text-muted">{tf("dir.suggestText")}</p>
@@ -160,6 +163,7 @@ function SuggestDialog({ open, onClose, districts, initialName, onAdded }: { ope
         <ErrorBox error={err} />
         <div className="flex justify-end gap-2"><Button type="button" variant="light" onClick={onClose}>{t("common.back")}</Button><Button type="submit" loading={busy}>{tf("dir.submit")}</Button></div>
       </form>
-    </Dialog>
+    </Dialog>,
+    document.body,
   );
 }

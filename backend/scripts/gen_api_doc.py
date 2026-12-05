@@ -13,6 +13,7 @@ from fastapi.routing import APIRoute  # noqa: E402
 from app.main import app  # noqa: E402,F401  (registers everything)
 from app.routers import (  # noqa: E402
     admin, admin_extra, admin_places, admin_profiles, auth, donors, locations, me, notifications, plans, profile, public, requests,
+    staff,
 )
 
 
@@ -39,7 +40,7 @@ def who(route: APIRoute) -> str:
 
 rows = defaultdict(list)
 for r in [x for m in (public, auth, donors, me, requests, plans, notifications, locations, profile, admin, admin_extra,
-                        admin_places, admin_profiles) for x in m.router.routes]:
+                        admin_places, admin_profiles, staff) for x in m.router.routes]:
     if isinstance(r, APIRoute) and r.path.startswith("/api"):
         for m in sorted(r.methods - {'HEAD'}):
             rows[(r.tags or ["other"])[0]].append((m, r.path, r.name.replace("_", " ").capitalize(), who(r)))

@@ -57,6 +57,7 @@ const SECTIONS: { title: string; items: Item[] }[] = [
     { to: "/notifications", key: "nav.notifications", icon: "bell", auth: true },
     { to: "/dashboard#requests", key: "optionsMenu.myRequests", icon: "list", auth: true },
     { to: "/donor/donations", key: "features:donations.title", icon: "clock", auth: true },
+    { to: "/staff", key: "optionsMenu.hospitalStaff", icon: "hospital", auth: true },
   ] },
   { title: "optionsMenu.support", items: [
     { to: "/contact", key: "optionsMenu.help", icon: "help" },

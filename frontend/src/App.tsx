@@ -10,6 +10,7 @@ import { AdminDirectory, AdminDonations, AdminPlans, AdminRules } from "./pages/
 import Profile, { AdminProfile } from "./pages/Profile";
 import { AdminPlaces } from "./pages/admin/AdminPlaces";
 import { JoinPool, MyDonations, PlanDetail, Plans, PublicProfile } from "./pages/Features";
+import StaffPage from "./pages/Staff";
 
 export default function App() {
   return (
@@ -43,6 +44,7 @@ export default function App() {
         <Route path="plans" element={<RequireAuth><Plans /></RequireAuth>} />
         <Route path="plans/:id" element={<RequireAuth><PlanDetail /></RequireAuth>} />
         <Route path="join/:code" element={<JoinPool />} />
+        <Route path="staff" element={<RequireAuth><StaffPage /></RequireAuth>} />
         <Route path="admin" element={<RequireAuth roles={["admin", "volunteer"]}><AdminLayout /></RequireAuth>}>
           <Route index element={<AdminOverview />} />
           <Route path="requests" element={<AdminRequests />} />

@@ -93,3 +93,15 @@ Indexes: `(lat, lon)`, `district`, `(division, district, upazila)`, `(is_active,
 * **Edit** (on each hospital in Admin → Hospitals): names, type, areas, contact, position, aliases, and a logo only with a permission record (see [BADGES.md](BADGES.md)).
 * Approve, reject, merge, deactivate.
 * Refreshing the data from OSM is a command (above), not a web button, because the download takes minutes and should run from a laptop or a one-off job.
+
+## Hospital staff (added 5 Dec 2026)
+
+A member who works at a hospital opens **Menu → Hospital staff** (`/staff`), picks the hospital, or adds it with
+"My hospital is not listed", writes their job, and sends a request. Asking changes nothing: they stay a member.
+An admin sees the request at the top of **Admin → Users** and approves or rejects it (with an optional reason the
+person sees). Approval makes them `hospital_staff` for that hospital; both decisions are notified and audited.
+
+Staff can, for requests at their own hospital only: see the list on `/staff`, mark a request verified, see pledges
+with donor contact, confirm or reject pledges, and mark a donation as given (a verified donation record). They have
+no admin access and cannot edit hospitals, other users or site content. Admins and volunteers can't apply (they
+would lose their own role). Table: `staff_requests` (migration `e3a1f0c2b7d9`, additive, RLS on).

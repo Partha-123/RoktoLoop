@@ -18,6 +18,7 @@ from .config import settings
 from .db import SessionLocal, init_db
 from .routers import (
     admin, admin_extra, admin_places, admin_profiles, auth, donors, locations, me, notifications, plans, profile, public, requests,
+    staff,
 )
 from .services.alerting import run_due
 from .services.notify import dispatch_pending
@@ -137,7 +138,7 @@ async def unhandled(_: Request, e: Exception):
 
 for r in (public.router, auth.router, donors.router, me.router, requests.router, plans.router, notifications.router,
           admin.router, admin_extra.router, locations.router, profile.router, admin_places.router,
-          admin_profiles.router):
+          admin_profiles.router, staff.router):
     app.include_router(r)
 
 # Production: serve the built React app from the same origin (one free web service).

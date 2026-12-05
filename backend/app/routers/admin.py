@@ -122,9 +122,14 @@ def users(q: str = "", role: str = "", user: User = Depends(admin_only), db: Ses
         stmt = stmt.where(or_(User.full_name.ilike(f"%{q}%"), User.email.ilike(f"%{q}%")))
     if role:
         stmt = stmt.where(User.role == role)
+    rows = db.scalars(stmt.order_by(User.created_at.desc()).limit(200)).all()
+    ids = {u.hospital_id for u in rows if u.hospital_id}
+    names = dict(db.execute(select(Hospital.id, Hospital.name_en).where(Hospital.id.in_(ids))).all()) if ids else {}
     return [{"id": u.id, "full_name": u.full_name, "email": u.email, "phone": mask_phone(u.phone), "role": u.role,
-             "hospital_id": u.hospital_id, "is_active": u.is_active, "is_demo": u.is_demo, "created_at": iso(u.created_at),
-             "is_donor": u.donor is not None} for u in db.scalars(stmt.order_by(User.created_at.desc()).limit(200))]
+             "hospital_id": u.hospital_id,
+             "hospital_name": names.get(u.hospital_id),
+             "is_active": u.is_active, "is_demo": u.is_demo, "created_at": iso(u.created_at),
+             "is_donor": u.donor is not None} for u in rows]
 
 
 class UserPatch(BaseModel):
