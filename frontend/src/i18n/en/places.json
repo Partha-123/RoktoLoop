@@ -357,7 +357,7 @@
   "how4": "After a donor gives blood, press “Mark donated”. It is saved as a verified donation.",
   "limits": "You can't change hospital details, other users or website content. Ask an admin for corrections.",
   "admin": {
-   "title": "Hospital staff requests",
+   "title": "User requests",
    "none": "No requests waiting.",
    "job": "Role: {{job}}",
    "asked": "Asked on {{date}}",
