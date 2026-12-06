@@ -34,6 +34,8 @@ class User(Base):
     role: Mapped[str] = mapped_column(String(20), default="member")  # member | hospital_staff | volunteer | admin
     hospital_id: Mapped[str | None] = mapped_column(ForeignKey("hospitals.id"), nullable=True)
     preferred_language: Mapped[str] = mapped_column(String(2), default="bn")
+    # Set only by an admin (directly, or by approving the user's request). Shown on the profile.
+    profession: Mapped[str] = mapped_column(String(80), default="", server_default="")
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
     is_demo: Mapped[bool] = mapped_column(Boolean, default=False)
     # Session tokens issued before this moment are rejected (set on password reset / "log out everywhere").
@@ -535,13 +537,19 @@ class ImportBatch(Base):
 
 
 class StaffRequest(Base):
-    """A member asks to become hospital staff for one hospital. Only an admin can approve it; the
-    member never gets the role, or any edit rights, by asking."""
+    """kind 'join': a member asks to become hospital staff for one hospital, with a photo of their staff ID card.
+    kind 'profession': a user asks an admin to change the profession on their profile.
+    kind 'card_removal': a user asks an admin to delete their ID card picture (they can't delete it themselves).
+    Only an admin can approve; asking gives no role, no edit rights and changes nothing.
+    The ID card can be read only by its owner and by admins (every admin view is audited)."""
     __tablename__ = "staff_requests"
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=uid)
+    kind: Mapped[str] = mapped_column(String(12), default="join", server_default="join", index=True)
     user_id: Mapped[str] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
-    hospital_id: Mapped[str] = mapped_column(ForeignKey("hospitals.id"), index=True)
+    hospital_id: Mapped[str | None] = mapped_column(ForeignKey("hospitals.id"), nullable=True, index=True)
     job_title: Mapped[str] = mapped_column(String(80))
+    id_card: Mapped[bytes | None] = mapped_column(LargeBinary, nullable=True, deferred=True)
+    id_card_type: Mapped[str] = mapped_column(String(20), default="", server_default="")
     note: Mapped[str] = mapped_column(String(300), default="")
     status: Mapped[str] = mapped_column(String(10), default="pending", index=True)  # pending | approved | rejected | cancelled
     review_note: Mapped[str] = mapped_column(String(200), default="")
@@ -549,5 +557,6 @@ class StaffRequest(Base):
     reviewed_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
     user: Mapped[User] = relationship()
-    hospital: Mapped[Hospital] = relationship()
-    __table_args__ = (CheckConstraint("status IN ('pending','approved','rejected','cancelled')", name="ck_staff_request_status"),)
+    hospital: Mapped["Hospital | None"] = relationship()
+    __table_args__ = (CheckConstraint("status IN ('pending','approved','rejected','cancelled')", name="ck_staff_request_status"),
+                      CheckConstraint("kind IN ('join','profession','card_removal')", name="ck_staff_request_kind"))

@@ -4,6 +4,7 @@ pin, or turn someone into a donor: those stay the owner's choice."""
 from __future__ import annotations
 
 from fastapi import APIRouter, Depends
+from pydantic import Field
 from sqlalchemy.orm import Session
 
 from ..db import get_db
@@ -40,11 +41,12 @@ def view(u: User = Depends(target), admin: User = Depends(admin_only), db: Sessi
 
 class AdminProfileIn(own.ProfileIn):
     base_version: int  # the photo_version the form was opened with
+    profession: str | None = Field(default=None, max_length=80)  # only admins can set it
 
 
 def flat(p: dict) -> dict:
     return ({k: p["user"][k] for k in ("full_name", "phone")} | p["location"] | {k: p[k] for k in ("username", "birth_date", "gender", "bio", "postcode")}
-            | {"custom": p["custom"] and p["custom"]["id"]}
+            | {"custom": p["custom"] and p["custom"]["id"], "profession": p["profession"]}
             | {k: p["donor"][k] for k in ("blood_group", "last_donation", "status") if p["donor"]})
 
 
@@ -59,6 +61,8 @@ def edit(body: AdminProfileIn, u: User = Depends(target), admin: User = Depends(
     if db.get(DonorProfile, u.id) is None:
         body.donor = None
     own.save(db, u, body, utcnow(), note="admin edit")
+    if body.profession is not None:
+        u.profession = body.profession.strip()
     was, now = flat(before), flat(own.out(db, u))
     log(db, admin, "edit_profile", u, fields=sorted(k for k in now if now[k] != was.get(k)))
     db.commit()

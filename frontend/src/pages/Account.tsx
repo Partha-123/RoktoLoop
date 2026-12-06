@@ -5,7 +5,9 @@ import { api, ApiError } from "../lib/api";
 import { useAuth } from "../lib/auth";
 import { useApi } from "../lib/useApi";
 import { bags, dateOnly, dateTime, hospitalName, num } from "../lib/format";
-import type { Funnel, Lang, Progress, RequestT } from "../lib/types";
+import type { Funnel, HospitalT, Lang, Progress, RequestT } from "../lib/types";
+import HospitalPicker, { NEW_HOSPITAL } from "../components/HospitalPicker";
+import { IdCardPicker, ProfessionInput } from "./Staff";
 import { LangSwitch } from "../components/LangSwitch";
 import { Achievements, EligibilityPanel, PoolsCard, RegistryCard } from "./Features";
 import {
@@ -64,12 +66,25 @@ export function Register() {
   const [f, setF] = useState({ full_name: "", email: "", phone: "", password: "" });
   const [err, setErr] = useState<unknown>(null);
   const [busy, setBusy] = useState(false);
+  // "I am hospital staff or a doctor": hospital, profession and the ID card photo are then required.
+  const [isStaff, setIsStaff] = useState(false);
+  const [hospital, setHospital] = useState<HospitalT | null>(null);
+  const [job, setJob] = useState("");
+  const [card, setCard] = useState("");
+  const staffReady = !!hospital && job.trim().length >= 2 && !!card;
   async function submit(e: FormEvent) {
-    e.preventDefault(); setBusy(true); setErr(null);
+    e.preventDefault();
+    if (isStaff && !staffReady) return;
+    setBusy(true); setErr(null);
     try {
-      await api.post("/api/auth/register", { ...f, preferred_language: i18n.language });
+      const staff = !isStaff || !hospital ? undefined : {
+        job_title: job.trim(), id_card: card,
+        ...(hospital.id === NEW_HOSPITAL
+          ? { new_hospital: { name: hospital.name_en, name_bn: hospital.name_bn, district: hospital.district, ...(hospital.coords_approx ? {} : { lat: hospital.lat, lon: hospital.lon }) } }
+          : { hospital_id: hospital.id }) };
+      await api.post("/api/auth/register", { ...f, preferred_language: i18n.language, ...(staff ? { staff } : {}) });
       await refresh();
-      nav(sp.get("next") ? safeNext(sp.get("next")) : "/donor/profile?welcome=1");
+      nav(isStaff ? "/staff" : sp.get("next") ? safeNext(sp.get("next")) : "/donor/profile?welcome=1");
     } catch (x) { setErr(x); } finally { setBusy(false); }
   }
   const fieldErr = (name: string) => err instanceof ApiError && err.code === "VALIDATION_ERROR" &&
@@ -81,9 +96,17 @@ export function Register() {
         <Field label={t("auth.email")} required error={fieldErr("email")}>{(id) => <Input id={id} type="email" autoComplete="email" required value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} />}</Field>
         <Field label={t("auth.phone")} required>{(id) => <Input id={id} type="tel" inputMode="tel" autoComplete="tel" placeholder="01XXXXXXXXX" required value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} />}</Field>
         <Field label={t("auth.password")} hint={t("auth.passwordHint")} required error={fieldErr("password")}>{(id) => <Input id={id} type="password" autoComplete="new-password" required minLength={8} value={f.password} onChange={(e) => setF({ ...f, password: e.target.value })} />}</Field>
+        <Toggle checked={isStaff} onChange={setIsStaff} label={t("places:staff.signupToggle")} />
+        {isStaff && <div className="flex flex-col gap-4 rounded-control border border-line p-4">
+          <p className="text-sm text-muted">{t("places:staff.signupLead")}</p>
+          <Field label={t("places:staff.hospital")} hint={t("places:staff.hospitalHint")} required>{(id) => <HospitalPicker id={id} offline value={hospital?.id ?? ""} onChange={setHospital} />}</Field>
+          <Field label={t("places:staff.jobTitle")} hint={t("places:staff.jobHintDoctor")} required>{(id) => <ProfessionInput id={id} value={job} onChange={setJob} />}</Field>
+          <Field label={t("places:staff.idCard")} hint={t("places:staff.idCardHint")} required>{(id) => <IdCardPicker id={id} value={card} onChange={setCard} />}</Field>
+          {!staffReady && <p className="text-xs font-medium text-bad">{t("places:staff.signupMissing")}</p>}
+        </div>}
         <ErrorBox error={err instanceof ApiError && err.code === "VALIDATION_ERROR" ? null : err} />
         <p className="text-xs text-muted">{t("auth.consent")} <Link className="underline" to="/terms">{t("terms.title")}</Link> · <Link className="underline" to="/privacy">{t("privacy.title")}</Link></p>
-        <Button type="submit" loading={busy}>{t("auth.register")}</Button>
+        <Button type="submit" loading={busy} disabled={isStaff && !staffReady}>{t("auth.register")}</Button>
         <p className="text-sm">{t("auth.haveAccount")} <Link to="/login" className="font-medium text-brand-700 underline">{t("auth.login")}</Link></p>
       </form>
     </AuthCard>

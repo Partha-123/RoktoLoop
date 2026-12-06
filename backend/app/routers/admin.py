@@ -127,7 +127,7 @@ def users(q: str = "", role: str = "", user: User = Depends(admin_only), db: Ses
     names = dict(db.execute(select(Hospital.id, Hospital.name_en).where(Hospital.id.in_(ids))).all()) if ids else {}
     return [{"id": u.id, "full_name": u.full_name, "email": u.email, "phone": mask_phone(u.phone), "role": u.role,
              "hospital_id": u.hospital_id,
-             "hospital_name": names.get(u.hospital_id),
+             "hospital_name": names.get(u.hospital_id), "profession": u.profession,
              "is_active": u.is_active, "is_demo": u.is_demo, "created_at": iso(u.created_at),
              "is_donor": u.donor is not None} for u in rows]
 

@@ -24,7 +24,10 @@ function remember(id: string) {
 let areasCache: Promise<AreaT[]> | null = null;
 export const loadAreas = () => (areasCache ??= api.get<AreaT[]>("/api/hospitals/areas").catch(() => { areasCache = null; return []; }));
 
-export default function HospitalPicker({ value, onChange, id, invalid }: { value: string; onChange: (h: HospitalT | null) => void; id?: string; invalid?: boolean }) {
+/** `offline`: for people who aren't signed in yet (sign-up). "Not listed" then returns the typed hospital with
+ *  id NEW_HOSPITAL instead of saving it; the caller sends it along and the server adds it. */
+export const NEW_HOSPITAL = "__new__";
+export default function HospitalPicker({ value, onChange, id, invalid, offline }: { value: string; onChange: (h: HospitalT | null) => void; id?: string; invalid?: boolean; offline?: boolean }) {
   const { t, i18n } = useTranslation();
   const lang = i18n.language as Lang;
   const tf = (k: string, o?: Record<string, unknown>) => t(`features:${k}`, o);
@@ -46,7 +49,7 @@ export default function HospitalPicker({ value, onChange, id, invalid }: { value
     if (ids.length) api.get<HospitalT[]>(`/api/hospitals?ids=${ids.join(",")}`).then((r) => setRecent(ids.map((i) => r.find((h) => h.id === i)).filter(Boolean) as HospitalT[])).catch(() => {});
   }, []);
   useEffect(() => {
-    if (value && selected?.id !== value) api.get<HospitalT>(`/api/hospitals/${value}`).then(setSelected).catch(() => setSelected(null));
+    if (value && value !== NEW_HOSPITAL && selected?.id !== value) api.get<HospitalT>(`/api/hospitals/${value}`).then(setSelected).catch(() => setSelected(null));
     if (!value) setSelected(null);
   }, [value]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -75,7 +78,7 @@ export default function HospitalPicker({ value, onChange, id, invalid }: { value
     navigator.geolocation.getCurrentPosition((p) => { setNear([p.coords.latitude, p.coords.longitude]); setLocMsg(""); },
       () => setLocMsg(tf("dir.locDenied")), { enableHighAccuracy: false, timeout: 10000, maximumAge: 300000 });
   }
-  function pick(h: HospitalT) { remember(h.id); setSelected(h); onChange(h); }
+  function pick(h: HospitalT) { if (h.id !== NEW_HOSPITAL) remember(h.id); setSelected(h); onChange(h); }
 
   if (selected) {
     return (
@@ -126,12 +129,12 @@ export default function HospitalPicker({ value, onChange, id, invalid }: { value
         {more && <li><button type="button" onClick={loadMore} className="w-full px-4 py-3 text-sm font-medium underline">{tf("dir.loadMore")}</button></li>}
       </ul>
       <button type="button" className="mt-2 text-sm font-medium text-brand-700 underline" onClick={() => setSuggestOpen(true)}>{tf("dir.notListed")}</button>
-      <SuggestDialog open={suggestOpen} onClose={() => setSuggestOpen(false)} districts={districts} initialName={q} onAdded={(h) => { setSuggestOpen(false); pick(h); }} />
+      <SuggestDialog offline={offline} open={suggestOpen} onClose={() => setSuggestOpen(false)} districts={districts} initialName={q} onAdded={(h) => { setSuggestOpen(false); pick(h); }} />
     </div>
   );
 }
 
-function SuggestDialog({ open, onClose, districts, initialName, onAdded }: { open: boolean; onClose: () => void; districts: string[]; initialName: string; onAdded: (h: HospitalT) => void }) {
+function SuggestDialog({ open, onClose, districts, initialName, onAdded, offline }: { open: boolean; onClose: () => void; districts: string[]; initialName: string; onAdded: (h: HospitalT) => void; offline?: boolean }) {
   const { t } = useTranslation();
   const tf = (k: string) => t(`features:${k}`);
   const [f, setF] = useState({ name: "", name_bn: "", district: "" });
@@ -142,6 +145,11 @@ function SuggestDialog({ open, onClose, districts, initialName, onAdded }: { ope
   async function submit(e: FormEvent) {
     // The picker usually sits inside another form (request, staff): keep this submit to itself.
     e.preventDefault(); e.stopPropagation(); setBusy(true); setErr(null);
+    if (offline) {
+      onAdded({ id: NEW_HOSPITAL, name_en: f.name.trim(), name_bn: f.name_bn.trim(), district: f.district, area: "", lat: pin?.[0] ?? 0, lon: pin?.[1] ?? 0,
+        coords_approx: !pin, verified: false, verification: "suggested" });
+      setBusy(false); return;
+    }
     try { onAdded(await api.post<HospitalT>("/api/hospitals/suggest", { ...f, lat: pin?.[0] ?? null, lon: pin?.[1] ?? null })); setF({ name: "", name_bn: "", district: "" }); setPin(null); }
     catch (x) { setErr(x); } finally { setBusy(false); }
   }

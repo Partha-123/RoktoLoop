@@ -56,7 +56,17 @@ def out(db: Session, u: User) -> dict:
             "show_photo": bool(p and p.show_photo), "show_district": bool(p and p.show_district),
             "show_bio": bool(p and p.show_bio),
             "donor": (profile_out(d, db) | {"status": donor_status(d), "loc_from_area": d.loc_from_area}) if d else None,
-            "completion": completion(u, p, d)}
+            "completion": completion(u, p, d), "profession": u.profession,
+            "profession_request": profession_request(db, u)}
+
+
+def profession_request(db: Session, u: User) -> dict | None:
+    """The user's waiting or last refused request to change their profession (only admins can change it)."""
+    from ..models import StaffRequest
+    r = db.scalar(select(StaffRequest).where(StaffRequest.user_id == u.id, StaffRequest.kind == "profession",
+                                             StaffRequest.status.in_(("pending", "rejected")))
+                  .order_by(StaffRequest.created_at.desc()).limit(1))
+    return {"id": r.id, "status": r.status, "profession": r.job_title, "review_note": r.review_note} if r else None
 
 
 @router.get("/profile")

@@ -23,12 +23,31 @@ from ..services.notify import notify
 router = APIRouter(prefix="/api/auth", tags=["auth"], dependencies=[Depends(require_csrf)])
 
 
+class NewHospitalIn(BaseModel):
+    name: str = Field(min_length=3, max_length=200)
+    name_bn: str = Field(default="", max_length=200)
+    district: str = Field(min_length=2, max_length=80)
+    lat: float | None = Field(default=None, ge=20.5, le=26.7)
+    lon: float | None = Field(default=None, ge=88.0, le=92.7)
+
+
+class StaffSignupIn(BaseModel):
+    """Signing up as hospital staff: the hospital (from the list, or typed in), the job and the ID card photo.
+    Without an ID card no account is created."""
+    hospital_id: str | None = Field(default=None, max_length=36)
+    new_hospital: NewHospitalIn | None = None
+    job_title: str = Field(min_length=2, max_length=80)
+    note: str = Field(default="", max_length=300)
+    id_card: str = Field(default="", max_length=1_000_000)
+
+
 class RegisterIn(BaseModel):
     full_name: str = Field(min_length=2, max_length=120)
     email: EmailStr
     phone: str
     password: str = Field(min_length=8, max_length=128)
     preferred_language: str = Field(default="bn", pattern="^(bn|en)$")
+    staff: StaffSignupIn | None = None
 
 
 # Login/forgot only look an address up, so they take a plain trimmed string.
@@ -73,9 +92,22 @@ def register(body: RegisterIn, resp: Response, db: Session = Depends(get_db)):
         raise api_error(409, "EMAIL_TAKEN")
     if body.password.lower() in {"password", "12345678", "password1", "roktoloop"} or body.password.isdigit():
         raise api_error(422, "WEAK_PASSWORD")
+    staff = None
+    if body.staff is not None:  # check everything before any account exists
+        from .staff import id_card_bytes, usable_hospital
+        card = id_card_bytes(body.staff.id_card)
+        if body.staff.hospital_id:
+            usable_hospital(db, body.staff.hospital_id)
+        elif body.staff.new_hospital is None:
+            raise api_error(422, "UNKNOWN_HOSPITAL")
+        staff = (body.staff, card)
     u = User(email=email, phone=phone, full_name=body.full_name.strip(), password_hash=hash_password(body.password),
              preferred_language=body.preferred_language)
     db.add(u)
+    db.flush()
+    if staff is not None:
+        from .staff import create_join_request
+        create_join_request(db, u, *staff)
     db.commit()
     set_session(resp, u.id)
     return me_out(u, db)

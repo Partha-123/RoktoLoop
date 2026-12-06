@@ -6,6 +6,7 @@ import { useAuth } from "../lib/auth";
 import { useApi } from "../lib/useApi";
 import { dateOnly, dateTime, num } from "../lib/format";
 import { squareJpeg } from "../lib/photo";
+import { ProfessionAsk } from "./Staff";
 import type { Lang, Me } from "../lib/types";
 import LocationPicker, { CustomPlace, SLOTS, placeName, slotIds, summary, type Chosen, type CustomT, type PlaceRef } from "../components/LocationPicker";
 import { Badge, BloodGroupPicker, Button, Card, ErrorBox, errorText, Field, GroupBadge, Input, LinkButton, Loading, Notice, PageHeader, Select, Shell, Textarea, Toggle } from "../components/ui";
@@ -15,6 +16,7 @@ interface ProfileT {
   user: Me; username: string | null; birth_date: string | null; gender: string; bio: string; has_photo: boolean; photo_version: number;
   location: Record<string, string | null>; places: Record<string, PlaceRef>; postcode: string; custom: CustomT | null;
   show_photo: boolean; show_district: boolean; show_bio: boolean; donor: DonorT | null; completion: { percent: number; missing: string[] };
+  profession: string; profession_request: { id: string; status: "pending" | "rejected"; profession: string; review_note: string } | null;
   account?: { is_active: boolean; is_demo: boolean; created_at: string };
 }
 /** Where this profile lives: the signed-in user's own, or (admins only) somebody else's. */
@@ -88,7 +90,8 @@ function View({ p, saved, uid }: { p: ProfileT; saved: boolean; uid?: string }) 
       </Card>
       <Card className="mb-6"><h2 className="mb-2 font-semibold">{t("basic")}</h2><dl>
         {row("phone", num(p.user.phone, lang))}{row("email", p.user.email)}{row("birth", p.birth_date && dateOnly(p.birth_date, lang))}{row("gender", p.gender && t(`genders.${p.gender}`))}
-      </dl>{!uid && <p className="mt-2 text-xs text-muted">{t("privateNote")}</p>}</Card>
+        {row("staff.profession", p.profession)}
+      </dl>{!uid && <><p className="mt-2 text-xs text-muted">{t("privateNote")}</p><ProfessionAsk p={p} /></>}</Card>
       <Card className="mb-6"><h2 className="mb-2 font-semibold">{t("blood")}</h2>
         {!d ? <p className="text-muted">{t(uid ? "admProfile.notDonor" : "notDonor")}</p> : <dl>
           {row("group", d.blood_group)}{row("last", d.last_donation && dateOnly(d.last_donation, lang))}
@@ -117,6 +120,7 @@ function Edit({ p, uid, onSaved, onPhoto }: { p: ProfileT; uid?: string; onSaved
   const lang = i18n.language as Lang;
   const nav = useNavigate();
   const { refresh } = useAuth();
+  const [profession, setProfession] = useState(p.profession ?? "");
   const [f, setF] = useState({ full_name: p.user.full_name, phone: p.user.phone, username: p.username ?? "", birth_date: p.birth_date ?? "", gender: p.gender, bio: p.bio, postcode: p.postcode, show_photo: p.show_photo, show_district: p.show_district, show_bio: p.show_bio });
   const [place, setPlace] = useState<Chosen>(chosenOf(p));
   const [custom, setCustom] = useState<CustomT | null>(p.custom);
@@ -147,7 +151,7 @@ function Edit({ p, uid, onSaved, onPhoto }: { p: ProfileT; uid?: string; onSaved
     if (Object.keys(bad).length) { top.current?.scrollIntoView?.({ block: "start" }); return; }
     setBusy(true);
     try {
-      const r = await api.put<ProfileT>(`${apiOf(uid)}profile`, { ...(uid ? { base_version: p.photo_version } : {}), ...f, username: f.username || null, birth_date: f.birth_date || null, ...slotIds(place), custom_location_id: custom?.id ?? null, move_pin: movePin,
+      const r = await api.put<ProfileT>(`${apiOf(uid)}profile`, { ...(uid ? { base_version: p.photo_version, profession: profession.trim() } : {}), ...f, username: f.username || null, birth_date: f.birth_date || null, ...slotIds(place), custom_location_id: custom?.id ?? null, move_pin: movePin,
         donor: d.blood_group ? { ...d, last_donation: d.last_donation || null } : null });
       await refresh(); onSaved(r); nav(pageOf(uid), { replace: true }); window.scrollTo(0, 0);
     } catch (x) { setErr(x); } finally { setBusy(false); }
@@ -187,6 +191,8 @@ function Edit({ p, uid, onSaved, onPhoto }: { p: ProfileT; uid?: string; onSaved
             <Field label={t("username")} hint={t("usernameHint")} error={er("username")}>{(id) => <Input id={id} value={f.username} maxLength={20} aria-invalid={!!er("username")} autoCapitalize="none" onChange={(e) => set("username", e.target.value.toLowerCase())} />}</Field>
             <Field label={t("phone")} required error={er("phone")}>{(id) => <Input id={id} type="tel" value={f.phone} aria-invalid={!!er("phone")} autoComplete={uid ? "off" : "tel"} onChange={(e) => set("phone", e.target.value)} />}</Field>
             <Field label={t("email")} hint={t("emailFixed")}>{(id) => <Input id={id} value={p.user.email} disabled />}</Field>
+            {uid ? <Field label={t("staff.profession")} hint={t("staff.professionAdminHint")}>{(id) => <Input id={id} value={profession} maxLength={80} onChange={(e) => setProfession(e.target.value)} />}</Field>
+              : <Field label={t("staff.profession")} hint={t("staff.professionFixed")}>{(id) => <Input id={id} value={p.profession} disabled />}</Field>}
             <Field label={`${t("birth")} (${t("common:common.optional")})`}>{(id) => <Input id={id} type="date" min="1900-01-01" max={today} value={f.birth_date} onChange={(e) => set("birth_date", e.target.value)} />}</Field>
             <Field label={`${t("gender")} (${t("common:common.optional")})`}>{(id) => <Select id={id} value={f.gender} onChange={(e) => set("gender", e.target.value)}><option value="">—</option>{["female", "male", "other", "no_answer"].map((g) => <option key={g} value={g}>{t(`genders.${g}`)}</option>)}</Select>}</Field>
           </div>

@@ -105,3 +105,24 @@ Staff can, for requests at their own hospital only: see the list on `/staff`, ma
 with donor contact, confirm or reject pledges, and mark a donation as given (a verified donation record). They have
 no admin access and cannot edit hospitals, other users or site content. Admins and volunteers can't apply (they
 would lose their own role). Table: `staff_requests` (migration `e3a1f0c2b7d9`, additive, RLS on).
+
+**ID card (added 5 Dec 2026).** A request to join must include a photo of the staff ID card. The app shrinks it to
+1600 px and re-encodes it as JPEG in the browser (removing camera data such as GPS); the server accepts JPEG, PNG or
+WebP up to 700 KB and refuses pictures that still carry metadata. Only the person who sent it and admins can open it
+(`GET /api/staff/requests/{id}/id-card`, never cached); anyone else gets "not found", and every admin view is written
+to the audit log. A join request without an ID card can't be approved.
+
+**Signing up as staff or a doctor (added 6 Dec 2026).** The sign-up form has "I am hospital staff or a doctor".
+Ticked, it needs the hospital (from the list, or typed in with "My hospital is not listed", which is added as
+unverified), the profession and the ID card photo; without the photo no account is created
+(`POST /api/auth/register` with `staff`). The person lands on the staff page with a waiting request.
+
+**Removing an ID card.** Users can't delete or replace their ID card. They ask an admin, with a reason
+(`POST /api/staff/id-card/removal`); only the admin's approval deletes the picture (audited as `id_card_removed`;
+the staff role is not changed). Someone with no card (removed, or staff given the role directly) can add one again
+(`POST /api/staff/id-card`), once. Migration `a1c9e5f3d207` (CHECK constraint only).
+
+**Profession.** Every profile shows a profession, set only by admins: when they approve a join request (its job title
+becomes the profession), when they approve a "profession change" request the user sends from their profile, or by
+editing the profile in Admin → Users (audited, field name only). The user's own profile form can't change it.
+Migration `f7b2c4d81e05` (additive; copies the job title of already approved staff).
